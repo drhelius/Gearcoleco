@@ -165,6 +165,9 @@ void Audio::LoadState(std::istream& stream, int version)
 {
     stream.read(reinterpret_cast<char*> (&m_ElapsedCycles), sizeof(m_ElapsedCycles));
 
+    if (m_ElapsedCycles > 0x70000)
+        m_ElapsedCycles = 0;
+
     if (version < 109)
     {
         stream.read(reinterpret_cast<char*> (m_pSampleBuffer), sizeof(blip_sample_t) * GC_AUDIO_BUFFER_SIZE);

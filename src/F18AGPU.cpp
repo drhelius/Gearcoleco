@@ -796,6 +796,9 @@ void F18AGPU::LoadState(std::istream& stream)
     stream.read(reinterpret_cast<char*>(&m_dma_stride), sizeof(m_dma_stride));
     stream.read(reinterpret_cast<char*>(&m_dma_decrement), sizeof(m_dma_decrement));
     stream.read(reinterpret_cast<char*>(&m_dma_fill), sizeof(m_dma_fill));
+
+    if ((m_cycle_balance > 0x100000) || (m_cycle_balance < -0x1000000))
+        m_cycle_balance = 0;
 }
 
 bool F18AGPU::IsRunning() const

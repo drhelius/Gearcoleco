@@ -1160,6 +1160,30 @@ void F18A::LoadState(std::istream& stream, u32 version)
     stream.read(reinterpret_cast<char*>(&m_f18a_counter_snapshot_seconds), sizeof(m_f18a_counter_snapshot_seconds));
     m_f18a_gpu.LoadState(stream);
 
+    m_VdpAddress &= 0x3FFF;
+    m_VdpRegister[2] &= 0x0F;
+    m_VdpRegister[4] &= 0x07;
+
+    if ((m_iLinesPerFrame < 1) || (m_iLinesPerFrame > GC_LINES_PER_FRAME_PAL))
+        m_iLinesPerFrame = m_bPAL ? GC_LINES_PER_FRAME_PAL : GC_LINES_PER_FRAME_NTSC;
+
+    if ((m_iRenderLine < 0) || (m_iRenderLine >= m_iLinesPerFrame))
+        m_iRenderLine = 0;
+
+    if ((m_screen_width < 1) || (m_screen_width > GC_VIDEO_MAX_WIDTH) ||
+        (m_screen_height < 1) || (m_screen_height > GC_VIDEO_MAX_HEIGHT))
+    {
+        m_screen_width = GC_RESOLUTION_WIDTH;
+        m_screen_height = GC_RESOLUTION_HEIGHT;
+    }
+
+    if ((m_pending_screen_width < 1) || (m_pending_screen_width > GC_VIDEO_MAX_WIDTH) ||
+        (m_pending_screen_height < 1) || (m_pending_screen_height > GC_VIDEO_MAX_HEIGHT))
+    {
+        m_pending_screen_width = m_screen_width;
+        m_pending_screen_height = m_screen_height;
+    }
+
     for (int i = 0; i < 64; i++)
         UpdateF18APalettePixel(i);
     m_f18a_mode_dirty = true;

@@ -1143,6 +1143,16 @@ void TMS9918A::LoadState(std::istream& stream, u32 version)
     stream.read(reinterpret_cast<char*> (&m_Timing), sizeof(m_Timing));
     stream.read(reinterpret_cast<char*> (&m_bDisplayEnabled), sizeof(m_bDisplayEnabled));
     stream.read(reinterpret_cast<char*> (&m_bSpriteOvrRequest), sizeof(m_bSpriteOvrRequest));
+
+    m_VdpAddress &= 0x3FFF;
+    m_VdpRegister[2] &= 0x0F;
+    m_VdpRegister[4] &= 0x07;
+
+    if ((m_iLinesPerFrame < 1) || (m_iLinesPerFrame > GC_LINES_PER_FRAME_PAL))
+        m_iLinesPerFrame = m_bPAL ? GC_LINES_PER_FRAME_PAL : GC_LINES_PER_FRAME_NTSC;
+
+    if ((m_iRenderLine < 0) || (m_iRenderLine >= m_iLinesPerFrame))
+        m_iRenderLine = 0;
 }
 
 bool TMS9918A::IsF18AHardware() const

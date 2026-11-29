@@ -228,6 +228,9 @@ void Stereo_Buffer::LoadState( std::istream& stream )
 		bufs [i].LoadState( stream );
 
 	stream.read( reinterpret_cast<char*>( &mixer.samples_read ), sizeof( mixer.samples_read ) );
+
+	if ( mixer.samples_read < 0 || mixer.samples_read > bufs [0].samples_avail() )
+		mixer.samples_read = 0;
 }
 
 

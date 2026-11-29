@@ -481,4 +481,22 @@ void AY8910::LoadState(std::istream& stream, int version)
     stream.read(reinterpret_cast<char*>(&m_ElapsedCycles), sizeof(m_ElapsedCycles));
     stream.read(reinterpret_cast<char*>(&m_iClockRate), sizeof(m_iClockRate));
     stream.read(reinterpret_cast<char*>(&m_CurrentSample), sizeof(m_CurrentSample));
+
+    m_SelectedRegister &= 0x0F;
+    m_EnvelopeVolume &= 0x0F;
+
+    for (int i = 0; i < 3; i++)
+        m_Amplitude[i] &= 0x0F;
+
+    if ((m_iCycleCounter < 0) || (m_iCycleCounter >= 16))
+        m_iCycleCounter = 0;
+
+    if ((m_iSampleCounter < 0) || (m_iSampleCounter >= (1 << kAY8910SampleAccuracy)))
+        m_iSampleCounter = 0;
+
+    if ((m_iBufferIndex < 0) || (m_iBufferIndex > GC_AUDIO_BUFFER_SIZE))
+        m_iBufferIndex = 0;
+
+    if ((m_ElapsedCycles < 0) || (m_ElapsedCycles > 0x70000))
+        m_ElapsedCycles = 0;
 }

@@ -368,6 +368,9 @@ static void load_osc_state( std::istream& stream, Sms_Osc& osc )
 	if ( osc.output_select < 0 || osc.output_select > 3 )
 		osc.output_select = 3;
 
+	if ( osc.delay < 0 || osc.delay >= 0x8000 )
+		osc.delay = 0;
+
 	osc.output = osc.outputs [osc.output_select];
 }
 
@@ -437,11 +440,16 @@ void Sms_Apu::LoadState( std::istream& stream )
 	stream.read( reinterpret_cast<char*>( &looped_feedback ), sizeof( looped_feedback ) );
 	stream.read( reinterpret_cast<char*>( &ggstereo_save ), sizeof( ggstereo_save ) );
 
+	if ( last_time < 0 || last_time > 0x70000 )
+		last_time = 0;
+
 	for ( int i = 0; i < 3; i++ )
 	{
 		load_osc_state( stream, squares [i] );
 		stream.read( reinterpret_cast<char*>( &squares [i].period ), sizeof( squares [i].period ) );
 		stream.read( reinterpret_cast<char*>( &squares [i].phase ), sizeof( squares [i].phase ) );
+		squares [i].period &= 0x3FFF;
+		squares [i].phase &= 1;
 	}
 
 	load_osc_state( stream, noise );
