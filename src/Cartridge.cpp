@@ -500,8 +500,9 @@ bool Cartridge::LoadFromBuffer(const u8* buffer, int size)
 
         int crcSize = size;
         m_iROMSize = MAX(size, 0x4000);
-        m_pROM = new u8[m_iROMSize];
-        memset(m_pROM, 0xFF, m_iROMSize);
+        int paddedSize = ((m_iROMSize + 0x3FFF) / 0x4000) * 0x4000;
+        m_pROM = new u8[paddedSize];
+        memset(m_pROM, 0xFF, paddedSize);
         memcpy(m_pROM, buffer, size);
 
         m_bReady = true;
