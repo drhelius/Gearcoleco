@@ -236,6 +236,8 @@ Gearcoleco provides [Agent Skills](https://agentskills.io/) that teach AI assist
 
 Install with `npx skills add drhelius/gearcoleco`. See the [skills README](skills/README.md) for details.
 
+To install the skills together with the MCP server in Claude Code, Codex or GitHub Copilot CLI, use the [Gearcoleco plugin](MCP_README.md#plugin).
+
 ## Build Instructions
 
 ### Windows

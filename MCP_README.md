@@ -141,6 +141,34 @@ Get a desktop build of Gearcoleco from the [downloads](README.md#downloads) or [
 - **Linux:** `/path/to/gearcoleco`
 - **Windows:** `C:/path/to/gearcoleco.exe`
 
+### Plugin
+
+The Gearcoleco plugin sets up the MCP server and installs the [Agent Skills](skills/README.md) in one step. It finds
+Gearcoleco by itself, see the [plugin requirements](https://github.com/drhelius/agent-plugins#requirements).
+
+- **Claude Code:**
+
+  ```bash
+  claude plugin marketplace add drhelius/agent-plugins
+  claude plugin install gearcoleco@drhelius
+  ```
+
+- **Codex:**
+
+  ```bash
+  codex plugin marketplace add drhelius/agent-plugins
+  codex plugin add gearcoleco@drhelius
+  ```
+
+- **GitHub Copilot CLI:**
+
+  ```bash
+  copilot plugin marketplace add drhelius/agent-plugins
+  copilot plugin install gearcoleco@drhelius
+  ```
+
+Use the manual setup below for HTTP mode, options such as `--headless` or `--mcp-router`, or other clients.
+
 ### STDIO Mode with Claude Code
 
 1. **Add the Gearcoleco MCP server** using the CLI:
