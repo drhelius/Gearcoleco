@@ -404,6 +404,7 @@ static bool classify_zip(const char* path, const u8* data, size_t size, GC_Machi
             continue;
         }
 
+        std::string name = legacy_to_utf8(file_stat.m_filename);
         bool cartridge = ends_with_no_case(file_stat.m_filename, ".col") ||
             ends_with_no_case(file_stat.m_filename, ".cv") ||
             ends_with_no_case(file_stat.m_filename, ".rom") ||
@@ -439,26 +440,26 @@ static bool classify_zip(const char* path, const u8* data, size_t size, GC_Machi
         if (cartridge && valid_cartridge(extracted, extracted_size))
         {
             cartridge_count++;
-            append_zip_candidate(&candidates, "cartridge", file_stat.m_filename);
+            append_zip_candidate(&candidates, "cartridge", name.c_str());
             if (!IsValidPointer(cartridge_data))
             {
                 cartridge_data = extracted;
                 cartridge_size = extracted_size;
-                strncpy_fit(cartridge_name, file_stat.m_filename, sizeof(cartridge_name));
+                strncpy_fit(cartridge_name, name.c_str(), sizeof(cartridge_name));
                 extracted = NULL;
             }
         }
         else if (media_type != GC_ADAM_MEDIA_NONE)
         {
             adam_count++;
-            append_zip_candidate(&candidates, media_type == GC_ADAM_MEDIA_DISK ? "ADAM disk" : "ADAM data pack", file_stat.m_filename);
+            append_zip_candidate(&candidates, media_type == GC_ADAM_MEDIA_DISK ? "ADAM disk" : "ADAM data pack", name.c_str());
 
             if (!IsValidPointer(adam_data))
             {
                 adam_data = extracted;
                 adam_size = extracted_size;
                 adam_type = media_type;
-                strncpy_fit(adam_name, file_stat.m_filename, sizeof(adam_name));
+                strncpy_fit(adam_name, name.c_str(), sizeof(adam_name));
                 extracted = NULL;
             }
         }
