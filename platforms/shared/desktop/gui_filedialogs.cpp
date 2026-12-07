@@ -22,6 +22,7 @@
 
 #include <SDL3/SDL.h>
 #include <string>
+#include <vector>
 #include <cstring>
 #include "gui.h"
 #include "gui_adam.h"
@@ -88,14 +89,20 @@ static int pending_dialog_int_param1 = 0;
 struct FileDialogResult
 {
     FileDialogID id;
-    const char* const* files;
+    std::vector<std::string> files;
+    int filter;
 };
+
+static SDL_Mutex* dialog_mutex = NULL;
+static FileDialogResult* finished_dialog = NULL;
+
 #if !defined(__APPLE__)
 static bool was_exclusive_fullscreen = false;
 #endif
 
 static void SDLCALL file_dialog_callback(void* userdata, const char* const* filelist, int filter);
-static void SDLCALL finish_dialog(void* userdata);
+static void finish_dialog(void);
+static void complete_dialog(const FileDialogResult& result);
 static const char* get_save_file_extension(FileDialogID id);
 static std::string* get_dialog_folder(FileDialogID id);
 static const char* get_dialog_location(FileDialogID id);
@@ -107,8 +114,17 @@ static void process_dialog_result(FileDialogID id, const char* path);
 
 static bool begin_dialog(void)
 {
+    finish_dialog();
+
     if (dialog_active || (pending_dialog_id != FileDialog_None))
         return false;
+
+    if (!IsValidPointer(dialog_mutex))
+        dialog_mutex = SDL_CreateMutex();
+
+    if (!IsValidPointer(dialog_mutex))
+        return false;
+
     events_release_adam_keys();
     dialog_active = true;
 
@@ -535,6 +551,8 @@ void gui_file_dialog_save_adam_printer(void)
 
 void gui_file_dialog_process_results(void)
 {
+    finish_dialog();
+
     bool refocus_window = pending_refocus_window && !dialog_active;
 
 #if !defined(__APPLE__)
@@ -564,41 +582,62 @@ void gui_file_dialog_process_results(void)
 
 bool gui_file_dialog_is_active(void)
 {
+    finish_dialog();
     return dialog_active;
 }
 
 static void SDLCALL file_dialog_callback(void* userdata, const char* const* filelist, int filter)
 {
-    (void)filter;
-    FileDialogResult result;
-    result.id = (FileDialogID)(intptr_t)userdata;
-    result.files = filelist;
+    FileDialogResult* result = new FileDialogResult();
+    result->id = (FileDialogID)(intptr_t)userdata;
+    result->filter = filter;
 
-    if (!SDL_RunOnMainThread(finish_dialog, &result, true))
-        Error("Unable to complete file dialog: %s", SDL_GetError());
+    for (int i = 0; filelist && filelist[i]; i++)
+        result->files.push_back(filelist[i]);
+
+    SDL_LockMutex(dialog_mutex);
+    SafeDelete(finished_dialog);
+    finished_dialog = result;
+    SDL_UnlockMutex(dialog_mutex);
 }
 
-static void SDLCALL finish_dialog(void* userdata)
+static void finish_dialog(void)
 {
-    FileDialogResult* result = (FileDialogResult*)userdata;
+    if (!IsValidPointer(dialog_mutex))
+        return;
+
+    SDL_LockMutex(dialog_mutex);
+    FileDialogResult* result = finished_dialog;
+    finished_dialog = NULL;
+    SDL_UnlockMutex(dialog_mutex);
+
+    if (!IsValidPointer(result))
+        return;
+
+    complete_dialog(*result);
+    delete result;
+}
+
+static void complete_dialog(const FileDialogResult& result)
+{
     dialog_active = false;
     pending_refocus_window = true;
 
-    if (result->id == FileDialog_SelectAdamMedia)
+    if (result.id == FileDialog_SelectAdamMedia)
         gui_adam_request_menu();
-    if (!result->files || !result->files[0])
+    if (result.files.empty() || result.files[0].empty())
         return;
 
     pending_dialog_second_path.clear();
     pending_dialog_too_many = false;
-    if (result->id == FileDialog_SelectAdamMedia && result->files[1])
+    if (result.id == FileDialog_SelectAdamMedia && result.files.size() > 1)
     {
-        pending_dialog_second_path = result->files[1];
-        pending_dialog_too_many = result->files[2] != NULL;
+        pending_dialog_second_path = result.files[1];
+        pending_dialog_too_many = result.files.size() > 2;
     }
-    pending_dialog_id = result->id;
-    pending_dialog_path = result->files[0];
-    const char* extension = get_save_file_extension(result->id);
+    pending_dialog_id = result.id;
+    pending_dialog_path = result.files[0];
+    const char* extension = get_save_file_extension(result.id);
     if (extension)
         append_extension_if_missing(pending_dialog_path, extension);
 }
