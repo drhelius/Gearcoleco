@@ -60,10 +60,8 @@ int application_headless_init(const ApplicationParams& params)
         return 2;
     }
 
-    config_debug.debug = true;
-
     emu_set_video_chip(config_video.video_chip);
-    emu_set_overscan(config_debug.overscan);
+    emu_set_overscan(config_debug.debug ? config_debug.overscan : config_video.overscan);
     emu_audio_mute(true);
 
     gui_debug_init();

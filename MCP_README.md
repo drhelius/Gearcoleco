@@ -91,7 +91,7 @@ While the MCP server is running, the emulator keeps running when its window lose
 
 ### Start Paused
 
-`--mcp-stdio` and `--mcp-http` turn the debugger on. Loads and resets then follow **Start Paused** in the **Emulator** menu, as outside the debugger: with it off (the default) the game runs, with it on the debugger stops before the first instruction. `load_media`, `start_adam` and `debug_reset` take an optional `stop_at_start` to choose for one call, which also turns the debugger on, and their answers say whether emulation is `paused`.
+Starting the MCP server keeps the saved **Enable** setting of the **Debug** menu, so an agent can play without the debugger. The tools that need it turn it on: `debug_pause`, the step and frame tools, `debug_run_to_cursor`, `set_breakpoint`, `set_breakpoint_range`, `toggle_irq_breakpoints` when enabling and `set_profiler` `start`. Breakpoints and the profiler leave the game running or paused as it was. `debug_continue`, `debug_reset` and `stop_at_start` work without it. Turning the debugger on changes that setting, which is saved on exit, so the next launch opens with the debugger too. Loads and resets follow **Start Paused** in the **Emulator** menu: with it off (the default) the game runs, with it on emulation stops before the first instruction, in the debugger when it is on. `load_media`, `start_adam` and `debug_reset` take an optional `stop_at_start` to choose for one call, and their answers say whether emulation is `paused`.
 
 ### Concurrent Clients
 
@@ -366,12 +366,12 @@ This is the full tool catalog. By default the server lists every tool to the cli
 | Tool | Description |
 |------|-------------|
 | `debug_pause` | Pause emulation |
-| `debug_continue` | Continue emulation |
+| `debug_continue` | Continue emulation. Without the debugger it resumes a paused game and leaves the debugger off |
 | `debug_step_into` | Step one instruction |
 | `debug_step_over` | Step over calls |
 | `debug_step_out` | Step out of current call |
 | `debug_step_frame` | Step one or more frames. Optional `frames` is 1-1000 (default 1). Optional `mode` is `async` (default, returns after scheduling) or `sync` (returns after all requested frames complete at VBlank). Use `mode: "sync"` when issuing dependent tool calls. |
-| `debug_reset` | Reset the active ColecoVision or ADAM machine; optional `stop_at_start` stops the debugger before the first instruction (default: the Start Paused setting), the answer has `paused` |
+| `debug_reset` | Reset the active ColecoVision or ADAM machine; optional `stop_at_start` stops emulation before the first instruction, in the debugger when it is on (default: the Start Paused setting), the answer has `paused` |
 | `debug_get_status` | Get current debug state |
 
 ### CPU & Registers
@@ -407,7 +407,7 @@ This is the full tool catalog. By default the server lists every tool to the cli
 | `set_profiler` | Start, stop, or reset the function profiler |
 | `get_profiler_data` | Read per-function call counts and cycle statistics |
 
-`set_profiler` takes `action` (`start`, `stop`, `reset`). `start` opens the Profiler debugger window and `stop` closes it. Statistics are only collected while the window is visible (in headless mode, while started), starting on the next frame.
+`set_profiler` takes `action` (`start`, `stop`, `reset`). `start` turns the debugger on and opens the Profiler debugger window and `stop` closes it. Statistics are only collected while the window is visible (in headless mode, while started), starting on the next frame.
 
 `get_profiler_data` returns `collecting`, `window_open`, `total_cycles`, `frame_cycles`, `frames`, `function_count`, and per-function `name`, `symbol` (`manual`, `prebuilt`, `auto`, or `none`), `bank`, `address`, `type`, `calls`, `calls_per_frame`, `inclusive_cycles`, `inclusive_percent`, `exclusive_cycles`, `exclusive_percent`, `average_cycles`, `min_cycles`, and `max_cycles`. Optional `sort` (`inclusive`, `exclusive`, `calls`, `average`, `max`; highest first), `count` (default 50, max 1000), and `filter` (name or hex address substring).
 

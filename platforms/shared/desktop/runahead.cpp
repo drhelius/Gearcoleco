@@ -28,6 +28,7 @@ static u8* runahead_buffer = NULL;
 static s16* runahead_audio = NULL;
 static size_t runahead_buffer_size = 0;
 static bool runahead_buffer_dirty = true;
+static std::stack<Processor::GC_CallStackEntry> runahead_call_stack;
 
 static bool ensure_buffer(void);
 
@@ -88,6 +89,8 @@ void runahead_run(int frames, u8* frame_buffer, s16* sample_buffer, int* sample_
         return;
     }
 
+    runahead_call_stack = *core->GetProcessor()->GetDisassemblerCallStack();
+
     // Run the speculative frames with the same input, discarding their audio
     // and keeping only the last rendered frame.
     for (int i = 0; i < frames; i++)
@@ -108,6 +111,8 @@ void runahead_run(int frames, u8* frame_buffer, s16* sample_buffer, int* sample_
         Log("Run-ahead: failed to restore state, disabling run-ahead");
         config_emulator.runahead = 0;
     }
+    else
+        *core->GetProcessor()->GetDisassemblerCallStack() = runahead_call_stack;
 }
 
 static bool ensure_buffer(void)
