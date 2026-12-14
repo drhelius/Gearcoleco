@@ -51,6 +51,7 @@ void gui_action_load_defaults(void)
     GearcolecoCore* core = emu_get_core();
     gui_debug_auto_save_settings();
 
+    gui_save_auto_state();
     if (!emu_unload_content())
     {
         gui_set_error_message("Unable to save modified ADAM media. Save the affected media and retry loading default settings.");
@@ -87,6 +88,8 @@ void gui_action_reset(void)
     gui_debug_trace_logger_clear();
 
     emu_resume();
+    if (emu_get_machine() == GC_MACHINE_ADAM)
+        gui_save_auto_state();
     emu_reset(gui_get_force_configuration(), emu_get_machine() == GC_MACHINE_ADAM);
 
     if (emu_get_start_paused() && !config_debug.debug)
@@ -107,7 +110,7 @@ void gui_action_reload_rom(void)
         if (emu_get_machine() == GC_MACHINE_ADAM)
             gui_action_reset();
         else
-            gui_open_rom(emu_get_content_path());
+            gui_open_rom(emu_get_content_path(), false, gui_RomLoadReload);
     }
 }
 

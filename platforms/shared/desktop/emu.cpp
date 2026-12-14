@@ -948,13 +948,15 @@ bool emu_save_state_slot(int index)
             char state_path[4096];
             bool saved = emu_adam_get_state_path(index, state_path, sizeof(state_path)) &&
                 gearcoleco->SaveState(state_path, -1, true);
-            update_savestates_data();
+            if (index > 0)
+                update_savestates_data();
             return saved;
         }
 
         const char* dir = get_configurated_dir(config_emulator.savestates_dir_option, config_emulator.savestates_path.c_str());
         bool saved = gearcoleco->SaveState(dir, index, true);
-        update_savestates_data();
+        if (index > 0)
+            update_savestates_data();
         return saved;
     }
     return false;
@@ -962,35 +964,49 @@ bool emu_save_state_slot(int index)
 
 bool emu_load_state_slot(int index)
 {
-    if (!emu_is_empty())
-    {
-        if (gearcoleco->GetMachine() == GC_MACHINE_ADAM)
-        {
-            char state_path[4096];
-            if (emu_adam_get_state_path(index, state_path, sizeof(state_path)) && gearcoleco->LoadState(state_path, -1))
-            {
-                emu_debug_state_restored();
-                emu_reconcile_adam_media_after_state_load();
-                emu_restore_adam_state_screenshot(state_path);
-                events_sync_input();
-                rewind_reset();
-                runahead_reset();
-                return true;
-            }
-            return false;
-        }
+    if (emu_is_empty())
+        return false;
 
-        const char* dir = get_configurated_dir(config_emulator.savestates_dir_option, config_emulator.savestates_path.c_str());
-        if (gearcoleco->LoadState(dir, index))
+    if (gearcoleco->GetMachine() == GC_MACHINE_ADAM)
+    {
+        char state_path[4096];
+        if (!emu_adam_get_state_path(index, state_path, sizeof(state_path)))
+            return false;
+
+        GC_SaveState_Header header = {};
+        if (index == 0 && !gearcoleco->GetSaveStateHeader(-1, state_path, &header))
+            return false;
+
+        return emu_load_state_file(state_path);
+    }
+
+    const char* dir = get_configurated_dir(config_emulator.savestates_dir_option, config_emulator.savestates_path.c_str());
+    GC_SaveState_Header header = {};
+    if (index == 0 && !gearcoleco->GetSaveStateHeader(index, dir, &header))
+        return false;
+
+    if (!gearcoleco->LoadState(dir, index))
+        return false;
+
+    if (index == 0 && emu_is_paused() && header.screenshot_size > 0)
+    {
+        GC_RuntimeInfo runtime;
+        gearcoleco->GetRuntimeInfo(runtime);
+        if (header.screenshot_width == runtime.screen_width && header.screenshot_height == runtime.screen_height &&
+            header.screenshot_size == (u32)(runtime.screen_width * runtime.screen_height * 4))
         {
-            emu_debug_state_restored();
-            events_sync_input();
-            rewind_reset();
-            runahead_reset();
-            return true;
+            GC_SaveState_Screenshot screenshot = {};
+            screenshot.data = emu_frame_buffer;
+            screenshot.size = header.screenshot_size;
+            gearcoleco->GetSaveStateScreenshot(index, dir, &screenshot);
         }
     }
-    return false;
+
+    emu_debug_state_restored();
+    events_sync_input();
+    rewind_reset();
+    runahead_reset();
+    return true;
 }
 
 bool emu_save_state_file(const char* file_path)

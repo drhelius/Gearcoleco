@@ -54,6 +54,9 @@
 static bool error_window_active = false;
 static char error_message[4096] = "";
 static bool loading_rom_active = false;
+static gui_RomLoadMode rom_load_mode = gui_RomLoadNoAutoState;
+static gui_RomLoadMode loading_rom_mode = gui_RomLoadNoAutoState;
+static u64 rom_start_frame = 0;
 static int pending_state_slot = 0;
 static std::string pending_state_path;
 static char loading_rom_path[4096] = "";
@@ -182,6 +185,7 @@ void gui_apply_settings(void)
 
 void gui_destroy(void)
 {
+    gui_save_auto_state();
     gui_debug_auto_save_settings();
     gui_debug_destroy();
     ImPlot::DestroyContext();
@@ -369,11 +373,12 @@ void gui_hotkey(config_HotkeyIndex hotkey, bool pressed)
     }
 }
 
-bool gui_load_rom(const char* path, const char* symbol_path)
+bool gui_load_rom(const char* path, const char* symbol_path, gui_RomLoadMode mode)
 {
     if (loading_rom_active)
         return false;
 
+    gui_save_auto_state();
     gui_debug_auto_save_settings();
     emu_resume();
 
@@ -389,6 +394,7 @@ bool gui_load_rom(const char* path, const char* symbol_path)
     if (!emu_load_media_async(path, gui_get_force_configuration()))
         return false;
 
+    loading_rom_mode = config_debug.debug ? gui_RomLoadNoAutoState : mode;
     loading_rom_active = true;
 
     return true;
@@ -408,7 +414,7 @@ bool gui_is_cartridge_file(const char* path)
     return valid;
 }
 
-bool gui_open_rom(const char* path, bool adam_cartridge)
+bool gui_open_rom(const char* path, bool adam_cartridge, gui_RomLoadMode mode)
 {
     if (loading_rom_active)
         return false;
@@ -429,7 +435,7 @@ bool gui_open_rom(const char* path, bool adam_cartridge)
     int previous_boot = config_emulator.adam_boot_mode;
     config_emulator.machine = adam_cartridge ? GC_MACHINE_ADAM : GC_MACHINE_COLECOVISION;
     config_emulator.adam_boot_mode = adam_cartridge ? 2 : 0;
-    bool started = gui_load_rom(path);
+    bool started = gui_load_rom(path, NULL, mode);
     config_emulator.machine = previous_machine;
     config_emulator.adam_boot_mode = previous_boot;
 
@@ -469,9 +475,11 @@ bool gui_start_adam(const char* const* media_paths)
 
     emu_resume();
 
+    gui_save_auto_state();
     if (!emu_start_adam(media_paths))
         return false;
 
+    rom_load_mode = gui_RomLoadNoAutoState;
     return finish_started_content(false);
 }
 
@@ -491,6 +499,9 @@ bool gui_finish_loading_rom(void)
 
     if (success)
     {
+        rom_load_mode = emu_get_core()->GetContentType() == GC_CONTENT_CARTRIDGE ? loading_rom_mode : gui_RomLoadNoAutoState;
+        rom_start_frame = emu_video_frame_counter;
+
         if (emu_get_machine() == GC_MACHINE_COLECOVISION)
             config_push_recent_media(loading_rom_path);
         else if (emu_get_core()->GetContentType() == GC_CONTENT_ADAM_DISK)
@@ -498,17 +509,17 @@ bool gui_finish_loading_rom(void)
         else if (emu_get_core()->GetContentType() == GC_CONTENT_ADAM_DATA_PACK)
             gui_adam_remember_media(GC_ADAM_MEDIA_DATA_PACK_1, loading_rom_path);
         success = finish_started_content(true);
+        load_pending_state();
     }
-
     else
     {
+        pending_state_slot = 0;
+        pending_state_path.clear();
         std::string message("Error loading content:\n");
         message += loading_rom_path;
         gui_set_error_message(message.c_str());
     }
 
-
-    load_pending_state();
     return success;
 }
 
@@ -988,12 +999,28 @@ static bool finish_started_content(bool load_symbols)
     return true;
 }
 
+void gui_save_auto_state(void)
+{
+    if (!config_emulator.auto_save_state || rom_load_mode == gui_RomLoadNoAutoState ||
+        emu_video_frame_counter == rom_start_frame || emu_is_empty() ||
+        emu_get_core()->GetContentType() != GC_CONTENT_CARTRIDGE)
+        return;
+
+    if (!emu_save_state_slot(0))
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, GEARCOLECO_TITLE, "Unable to save auto state", application_sdl_window);
+}
+
 static void load_pending_state(void)
 {
     if (!pending_state_path.empty())
         gui_action_load_state(pending_state_path.c_str());
     else if (pending_state_slot > 0)
         gui_action_load_state_slot(pending_state_slot);
+    else if (config_emulator.auto_load_state && rom_load_mode == gui_RomLoadNormal)
+    {
+        if (emu_load_state_slot(0))
+            gui_notify(gui_NotificationSuccess, ICON_MD_RESTORE, "Auto state loaded");
+    }
 
     pending_state_slot = 0;
     pending_state_path.clear();

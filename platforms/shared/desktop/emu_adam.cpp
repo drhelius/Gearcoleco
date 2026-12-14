@@ -1633,7 +1633,7 @@ void emu_adam_release_all_host_keys(void)
 
 bool emu_adam_get_state_path(int index, char* path, size_t path_size)
 {
-    if (!IsValidPointer(path) || (path_size == 0) || (index < 1))
+    if (!IsValidPointer(path) || (path_size == 0) || (index < 0))
         return false;
 
     const char* content_path = emu_get_content_path();

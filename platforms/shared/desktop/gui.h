@@ -30,6 +30,13 @@
     #define EXTERN extern
 #endif
 
+enum gui_RomLoadMode
+{
+    gui_RomLoadNormal,
+    gui_RomLoadReload,
+    gui_RomLoadNoAutoState
+};
+
 EXTERN bool gui_in_use;
 EXTERN bool gui_main_window_hovered;
 EXTERN bool gui_main_window_focused;
@@ -55,13 +62,14 @@ EXTERN void gui_apply_settings(void);
 EXTERN void gui_destroy(void);
 EXTERN void gui_render(void);
 EXTERN void gui_hotkey(config_HotkeyIndex hotkey, bool pressed);
-EXTERN bool gui_load_rom(const char* path, const char* symbol_path = NULL);
+EXTERN bool gui_load_rom(const char* path, const char* symbol_path = NULL, gui_RomLoadMode mode = gui_RomLoadNormal);
 EXTERN bool gui_is_cartridge_file(const char* path);
-EXTERN bool gui_open_rom(const char* path, bool adam_cartridge = false);
+EXTERN bool gui_open_rom(const char* path, bool adam_cartridge = false, gui_RomLoadMode mode = gui_RomLoadNormal);
 EXTERN void gui_drop_media(const char* path);
 EXTERN bool gui_start_adam(const char* const* media_paths = NULL);
 EXTERN bool gui_is_rom_loading(void);
 EXTERN bool gui_finish_loading_rom(void);
+EXTERN void gui_save_auto_state(void);
 EXTERN void gui_load_state_after_media(int slot, const char* path);
 EXTERN Cartridge::ForceConfiguration gui_get_force_configuration(void);
 EXTERN void gui_set_style(void);

@@ -335,6 +335,15 @@ static void menu_gearcoleco(void)
                 ImGui::EndTooltip();
             }
 
+            ImGui::Separator();
+            ImGui::MenuItem("Auto Save State", "", &config_emulator.auto_save_state);
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("Save the cartridge session to a dedicated slot when switching games or quitting.");
+
+            ImGui::MenuItem("Auto Load State", "", &config_emulator.auto_load_state);
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("Resume from the auto state when opening a cartridge.\nThis can overwrite newer in-game saves.");
+
             ImGui::EndMenu();
         }
 

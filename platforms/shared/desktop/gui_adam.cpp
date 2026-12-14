@@ -827,6 +827,7 @@ void gui_adam_power_off(void)
 {
     gui_debug_auto_save_settings();
 
+    gui_save_auto_state();
     if (!emu_power_off_adam())
     {
         gui_set_error_message("Unable to power off ADAM because media changes could not be saved. Use Save As for modified images, then try again.");
