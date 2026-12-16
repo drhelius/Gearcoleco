@@ -52,6 +52,7 @@
 static GearcolecoCore* gearcoleco;
 static McpManager* mcp_manager;
 static s16* audio_buffer;
+static bool host_audio_enabled;
 static int emu_debug_halt_step_frames_pending;
 static const int kDebugHaltStepMaxFrames = 4;
 static Uint64 rewind_last_counter = 0;
@@ -121,7 +122,7 @@ static void load_key_map_layer(GC_KeyMapLayer layer, const std::string& path);
 static void save_key_map_layer(GC_KeyMapLayer layer, const std::string& path);
 static void save_key_map(void);
 
-bool emu_init(void)
+bool emu_init(bool host_audio)
 {
     emu_frame_buffer = new u8[EMU_FRAME_BUFFER_SIZE];
     audio_buffer = new s16[GC_AUDIO_BUFFER_SIZE];
@@ -135,7 +136,9 @@ bool emu_init(void)
     mcp_manager = new McpManager();
     mcp_manager->Init(gearcoleco);
 
-    sound_queue_init();
+    host_audio_enabled = host_audio;
+    if (host_audio_enabled)
+        sound_queue_init();
     rewind_init();
     runahead_init();
 
@@ -901,6 +904,9 @@ void emu_audio_reset(void)
 
 void emu_audio_restart(void)
 {
+    if (!host_audio_enabled)
+        return;
+
     sound_queue_stop();
     sound_queue_start(GC_AUDIO_SAMPLE_RATE, 2, GC_AUDIO_QUEUE_SIZE, config_audio.buffer_count);
 }

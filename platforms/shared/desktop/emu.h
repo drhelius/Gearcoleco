@@ -87,7 +87,7 @@ EXTERN bool emu_debug_tile_color_mode;
 EXTERN int emu_debug_f18a_layer;
 EXTERN int emu_debug_f18a_pattern_palette;
 
-EXTERN bool emu_init(void);
+EXTERN bool emu_init(bool host_audio = true);
 EXTERN void emu_destroy(void);
 EXTERN void emu_update(void);
 EXTERN bool emu_load_media_async(const char* file_path, Cartridge::ForceConfiguration config);
