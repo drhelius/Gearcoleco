@@ -62,6 +62,7 @@ These MCP Bundles (`.mcpb`) package Gearcoleco with its MCP server configuration
 - Profiler: per-function call counts, calls per frame, and inclusive/exclusive cycle statistics
 - Rewind (time travel debugging)
 - Screenshot capture as base64-encoded PNG
+- Mixed stereo audio with sample ranges for each emulator update
 - Video recording to AVI files (MJPEG, uncompressed or PNG compressed video with PCM audio)
 - Save state management (5 slots)
 - Controller input (directional, keypad 0-9, *, #, blue, purple, left/right buttons)
@@ -81,6 +82,8 @@ The server listens for HTTP POST requests on a configurable port (default: 7777)
 
 ### Headless Mode
 Run the emulator without a GUI, using only the MCP server for control. Ideal for automated testing and CI/CD.
+
+Headless mode keeps the emulated screen and audio available to MCP without opening a window or a host audio device.
 
 A save state can be loaded at launch too, with `--load-state 1` for slot 1 or `--load-state FILE` for a state file; run `gearcoleco --help` for the full list.
 
@@ -115,7 +118,7 @@ By default, Gearcoleco exposes every MCP tool directly. This avoids nested tool 
 
 Add `--mcp-router` to expose a compact set of high-frequency tools directly and route advanced debugger tools through lightweight discovery tools. This reduces MCP context while preserving access to the full debugger surface.
 
-Direct tools in routed mode: `load_media`, `start_adam`, `get_media_info`, `get_adam_status`, `list_adam_media`, `debug_pause`, `debug_continue`, `debug_step_into`, `debug_get_status`, `get_z80_status`, `read_memory`, `write_memory`, `get_disassembly`, `set_breakpoint`, `get_screenshot`, `controller_button`, and `adam_keyboard`.
+Direct tools in routed mode: `load_media`, `start_adam`, `get_media_info`, `get_adam_status`, `list_adam_media`, `debug_pause`, `debug_continue`, `debug_step_into`, `debug_get_status`, `get_z80_status`, `read_memory`, `write_memory`, `get_disassembly`, `set_breakpoint`, `get_screenshot`, `get_audio_samples`, `controller_button`, and `adam_keyboard`.
 
 Router tools:
 
@@ -434,18 +437,35 @@ This is the full tool catalog. By default the server lists every tool to the cli
 | `get_adam_printer_output` | Read the captured ADAM printer spool as text and hex |
 | `clear_adam_printer_output` | Clear the captured ADAM printer spool |
 
-### Sprites & Screen
+### Sprites, Screen and Audio
 | Tool | Description |
 |------|-------------|
 | `list_sprites` | List TMS9918 sprite attributes |
 | `get_sprite_image` | Capture sprite as PNG |
 | `get_screenshot` | Capture screen as PNG |
+| `get_audio_samples` | Read recent audio as WAV, PCM or statistics with per-update sample ranges |
 | `start_video_recording` | Start recording video and audio to an AVI file |
 | `stop_video_recording` | Stop recording and finalize the AVI file |
 
 `start_video_recording` writes MJPEG, uncompressed or PNG compressed video with 16-bit PCM audio. Only the resulting `file_path` is returned; the video stays on disk. It takes optional `file_path` (absolute; if omitted, an automatic name in the configured video recordings directory), `scale` (1-20), `aspect_ratio` (`screen`, `square`, `4:3`, `16:9`, `16:10`), and `quality` (`low`, `medium`, `high`, `lossless`, `lossless_compressed`). `lossless` is uncompressed; `lossless_compressed` stores PNG frames, much smaller but playable only with FFmpeg based players. Given options update the recording settings, same as the GUI menu. `screen` follows the display aspect ratio, which uses square pixels while debugging. When a shader preset is active outside debug mode, the shader output is recorded at the output window size and `scale` and `aspect_ratio` are ignored. Frames are recorded only while the emulator runs, so continue or step execution before stopping.
 
 `stop_video_recording` finalizes the file and returns `file_path` and the number of recorded `frames`.
+
+#### Reading audio by update
+
+`get_audio_samples` reads the mixed stereo output without running the emulator or consuming samples. Pausing preserves the history. The server keeps up to two seconds or 512 executed updates, whichever fills first.
+
+- `duration_ms` selects the most recent 1–2000 ms (default 500).
+- `after_update` selects all retained updates after a previous `last_update`. Use it instead of `duration_ms`. Each client can keep its own cursor.
+- `format` selects `wav` (default) for a WAV file, `pcm` for headerless interleaved signed 16-bit little-endian samples, or `stats` for JSON only. WAV and PCM return an MCP audio block alongside the JSON metadata.
+
+To isolate a change, pause and call `get_audio_samples` with `{"format":"stats"}`. If `last_update` is 42, run `debug_step_frame` with `{"frames":3,"mode":"sync"}`, then call `get_audio_samples` with `{"after_update":42,"format":"pcm"}`. Use the new `last_update` for the next read. An empty `updates` array means no new samples or updates are available.
+
+Each entry in `updates` gives the `update` ID, the emulator's `frame` counter after execution, and `frame_completed`. A partial update can produce zero samples. The zero-based `offset` and the length `count` refer to individual 16-bit values in the returned audio data, excluding any WAV header. For example, `offset: 1472` and `count: 1470` mean 735 left/right pairs starting at byte 2944. A nonzero `source_offset` tells how many values were skipped at the start of the first update. `sample_count` counts individual values and `sample_frames` counts stereo pairs at `sample_rate` Hz.
+
+For delta reads, `truncated` means older data fell out of the buffer. `discontinuity` means history was cleared, for example by reset, state load or rewind. In either case, treat the returned samples as a new sequence. Start with a fresh cursor whenever the server restarts.
+
+`stats` reports `silent` and each channel's absolute `peak`, `rms` in sample units and `clipped` count at either full-scale limit. `balance` ranges from −1 (left only) to +1 (right only), with 0 for equal RMS or silence.
 
 ### Media & State Management
 | Tool | Description |

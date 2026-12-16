@@ -122,6 +122,11 @@ void McpServer::Run()
             }
             else
             {
+                if (resp->result.contains("__mcp_audio"))
+                {
+                    mcpResult["content"].push_back(std::move(resp->result["__mcp_audio"]));
+                    resp->result.erase("__mcp_audio");
+                }
                 mcpResult["content"].push_back({
                     {"type", "text"},
                     {"text", mcp_result_text(resp->result)}
@@ -357,7 +362,7 @@ void McpServer::HandleInitialize(const json& request)
         {"serverInfo", {
             {"name", "gearcoleco-mcp-server"},
             {"title", GEARCOLECO_TITLE " MCP Server"},
-            {"description", "Debug/control " GEARCOLECO_TITLE " ColecoVision and ADAM: execution, breakpoints, memory, Z80 CPU, TMS9918 VDP, audio, disassembly, symbols, media, save states, rewind, input, screenshots, and video recording."},
+            {"description", "Debug/control " GEARCOLECO_TITLE " ColecoVision and ADAM: execution, breakpoints, memory, Z80 CPU, TMS9918 VDP, audio, disassembly, symbols, media, save states, rewind, input, screenshots, audio samples, and video recording."},
             {"version", GEARCOLECO_VERSION}
         }}
     };
@@ -365,7 +370,7 @@ void McpServer::HandleInitialize(const json& request)
     response["result"]["instructions"] =
         "Use this server for ColecoVision, Super Game Module, and ADAM debugging, reverse engineering, "
         "memory inspection, Z80 tracing, breakpoints, VDP, audio, media, save states, rewind, input, "
-        "screenshots, and video recording.";
+        "screenshots, audio samples, and video recording.";
 
     if (g_mcp_router_enabled)
     {
@@ -887,6 +892,33 @@ json McpServer::BuildToolList()
         {"inputSchema", {
             {"type", "object"},
             {"properties", json::object()},
+            {"additionalProperties", false}
+        }}
+    });
+
+    tools.push_back({
+        {"name", "get_audio_samples"},
+        {"title", "Get Audio Samples"},
+        {"description", "Read recent mixed stereo audio without advancing. Each executed update has a frame number, "
+            "frame_completed, offset and count in individual interleaved S16LE samples (L,R). A partial first update "
+            "has source_offset. Pass last_update as after_update for deltas. Check truncated and discontinuity."},
+        {"annotations", {{"readOnlyHint", true}, {"destructiveHint", false}, {"idempotentHint", true}, {"openWorldHint", false}}},
+        {"inputSchema", {
+            {"type", "object"},
+            {"properties", {
+                {"format", {
+                    {"type", "string"}, {"enum", json::array({"wav", "pcm", "stats"})}, {"default", "wav"},
+                    {"description", "WAV or raw PCM audio plus JSON metadata, or stats only (peak, RMS, clipping, balance)."}
+                }},
+                {"duration_ms", {
+                    {"type", "integer"}, {"minimum", 1}, {"maximum", 2000},
+                    {"description", "Latest milliseconds (default 500). Omit when using after_update."}
+                }},
+                {"after_update", {
+                    {"type", "integer"}, {"minimum", 0},
+                    {"description", "Only updates after this cursor, up to 2 seconds or 512 updates. Scoped to this server."}
+                }}
+            }},
             {"additionalProperties", false}
         }}
     });
@@ -2708,6 +2740,10 @@ json McpServer::ExecuteCommand(const std::string& toolName, const json& argument
     else if (normalizedTool == "get_ay8910_status")
     {
         return m_debugAdapter.GetAY8910Status();
+    }
+    else if (normalizedTool == "get_audio_samples")
+    {
+        return m_audio.Read(arguments);
     }
     else if (normalizedTool == "get_screenshot")
     {

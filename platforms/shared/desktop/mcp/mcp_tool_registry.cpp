@@ -226,7 +226,7 @@ static const McpToolCategory kMcpToolCategories[] =
     {"hardware_audio", "Inspect ColecoVision PSG and AY-3-8910 audio state, channels, mixer, and sound registers."},
     {"hardware_adam", "Inspect ADAM firmware, MIOC/control mapping, ADAMnet PCB/DCBs, transfers, timing, and keyboard state."},
     {"media", "Start ADAM, load cartridges, ADAM media, or BIOS/firmware files, list recent media, load symbols, and inspect the active machine and slots."},
-    {"capture", "Capture current screenshots, record AVI video, and ColecoVision sprite images or sprite metadata."},
+    {"capture", "Capture screenshots, audio samples, AVI video, and ColecoVision sprite images or sprite metadata."},
     {"state", "List save slots, select a slot, save emulator state, and load emulator state."},
     {"rewind", "Inspect rewind buffer status and seek to rewind snapshots for time-travel debugging."},
     {"input", "Inspect or control ColecoVision controllers and semantic ADAM keyboard input."},
@@ -296,7 +296,8 @@ static const char* const kMcpMediaTools[] =
 
 static const char* const kMcpCaptureTools[] =
 {
-    "get_screenshot", "start_video_recording", "stop_video_recording", "list_sprites", "get_sprite_image"
+    "get_screenshot", "get_audio_samples", "start_video_recording", "stop_video_recording",
+    "list_sprites", "get_sprite_image"
 };
 
 static const char* const kMcpStateTools[] =
@@ -331,7 +332,7 @@ static const char* const kMcpDirectTools[] =
     "load_media", "start_adam", "get_media_info", "get_adam_status", "list_adam_media", "debug_pause",
     "debug_continue", "debug_step_into", "debug_get_status", "get_6502_status", "get_cpu_status", "get_z80_status",
     "get_huc6280_status", "read_memory", "write_memory", "get_disassembly", "set_breakpoint", "get_screenshot",
-    "controller_button", "adam_keyboard"
+    "get_audio_samples", "controller_button", "adam_keyboard"
 };
 
 static const McpToolCategoryTools kMcpToolCategoryTools[] =

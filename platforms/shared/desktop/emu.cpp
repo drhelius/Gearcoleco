@@ -95,6 +95,7 @@ static char loaded_debug_identity[1200];
 
 static void save_ram(void);
 static void load_ram(void);
+static void reset_mcp_audio(void);
 static void reset_buffers(void);
 static void set_debug_start_state(void);
 static void apply_video_config(void);
@@ -651,6 +652,10 @@ void emu_update(void)
             emu_adam_update();
         }
         rewind_push();
+
+        if (emu_mcp_is_running())
+            mcp_manager->GetAudio().Push(audio_buffer, sampleCount, emu_frame_counter, frame_completed);
+
         if (video_recorder_is_recording())
         {
             video_recorder_add_audio(audio_buffer, sampleCount);
@@ -936,6 +941,8 @@ void emu_load_ram(const char* file_path, Cartridge::ForceConfiguration config)
 {
     if (!emu_is_empty())
     {
+        reset_mcp_audio();
+
         gui_debug_trace_logger_reset("media_change");
         save_ram();
         gearcoleco->ResetROM(&config);
@@ -1042,6 +1049,8 @@ bool emu_load_state_file(const char* file_path)
 
 void emu_debug_state_restored(void)
 {
+    reset_mcp_audio();
+
     gearcoleco->GetProcessor()->ResetDebuggerExecutionState();
     emu_debug_command = Debug_Command_None;
     emu_debug_step_frames_pending = 0;
@@ -1783,8 +1792,16 @@ static void save_key_map(void)
     save_key_map_layer(GC_KEY_MAP_GLOBAL, global_key_map_path);
 }
 
+static void reset_mcp_audio(void)
+{
+    if (emu_mcp_is_running())
+        mcp_manager->GetAudio().Reset();
+}
+
 static void reset_buffers(void)
 {
+    reset_mcp_audio();
+
     for (int i = 0; i < EMU_FRAME_BUFFER_SIZE; i++)
         emu_frame_buffer[i] = 0;
 
