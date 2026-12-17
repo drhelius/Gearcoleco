@@ -45,6 +45,18 @@
 #define WINDOW_TITLE GEARCOLECO_TITLE " " GEARCOLECO_VERSION
 #endif
 
+enum Init_Stage
+{
+    Init_None = 0,
+    Init_SDL,
+    Init_Gamepad,
+    Init_Emulator,
+    Init_GUI,
+    Init_ImGui,
+    Init_Renderer
+};
+
+static Init_Stage init_stage = Init_None;
 static bool running = true;
 static bool quit_pending = false;
 static bool paused_by_focus_loss = false;
@@ -102,8 +114,11 @@ int application_init(const ApplicationParams& params)
     if (!sdl_init())
     {
         Error("Failed to initialize SDL");
+        sdl_destroy();
         return 1;
     }
+
+    init_stage = Init_SDL;
 
     if (!gamepad_init())
     {
@@ -111,11 +126,15 @@ int application_init(const ApplicationParams& params)
         return 2;
     }
 
+    init_stage = Init_Gamepad;
+
     if (!emu_init())
     {
         Error("Failed to initialize emulator");
         return 3;
     }
+
+    init_stage = Init_Emulator;
 
     if (!gui_init())
     {
@@ -123,17 +142,23 @@ int application_init(const ApplicationParams& params)
         return 4;
     }
 
+    init_stage = Init_GUI;
+
     if (!ImGui_ImplSDL3_InitForOpenGL(application_sdl_window, display_gl_context))
     {
         Error("Failed to initialize ImGui for SDL3");
         return 5;
     }
 
+    init_stage = Init_ImGui;
+
     if (!ogl_renderer_init())
     {
         Error("Failed to initialize renderer");
         return 6;
     }
+
+    init_stage = Init_Renderer;
 
     application_apply_settings();
 
@@ -194,13 +219,24 @@ void application_apply_settings(void)
 
 void application_destroy(void)
 {
-    save_window_size();
-    ogl_renderer_destroy();
-    ImGui_ImplSDL3_Shutdown();
-    gui_destroy();
-    emu_destroy();
-    gamepad_destroy();
-    sdl_destroy();
+    if (init_stage == Init_Renderer)
+    {
+        save_window_size();
+        ogl_renderer_destroy();
+    }
+
+    if (init_stage >= Init_ImGui)
+        ImGui_ImplSDL3_Shutdown();
+    if (init_stage >= Init_GUI)
+        gui_destroy();
+    if (init_stage >= Init_Emulator)
+        emu_destroy();
+    if (init_stage >= Init_Gamepad)
+        gamepad_destroy();
+    if (init_stage >= Init_SDL)
+        sdl_destroy();
+
+    init_stage = Init_None;
     single_instance_destroy();
 }
 
@@ -417,8 +453,11 @@ static bool sdl_init(void)
         return false;
     }
 
-    SDL_GL_MakeCurrent(application_sdl_window, display_gl_context);
-    SDL_ERROR("SDL_GL_MakeCurrent");
+    if (!SDL_GL_MakeCurrent(application_sdl_window, display_gl_context))
+    {
+        SDL_ERROR("SDL_GL_MakeCurrent");
+        return false;
+    }
 
 #if defined(__APPLE__)
     void* nswindow = (void*)SDL_GetPointerProperty(SDL_GetWindowProperties(application_sdl_window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, NULL);
@@ -442,8 +481,13 @@ static bool sdl_init(void)
 
 static void sdl_destroy(void)
 {
-    SDL_GL_DestroyContext(display_gl_context);
-    SDL_DestroyWindow(application_sdl_window);
+    if (display_gl_context)
+        SDL_GL_DestroyContext(display_gl_context);
+    if (application_sdl_window)
+        SDL_DestroyWindow(application_sdl_window);
+
+    display_gl_context = NULL;
+    application_sdl_window = NULL;
     SDL_Quit();
 }
 
