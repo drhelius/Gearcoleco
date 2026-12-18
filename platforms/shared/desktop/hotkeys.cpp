@@ -72,7 +72,7 @@ const hotkey_Definition hotkey_definitions[] =
     { "DebugGoBack", "Go Back", flags_debug, SDL_SCANCODE_BACKSPACE, SDL_KMOD_CTRL }
 };
 
-static bool hotkey_held[config_HotkeyIndex_COUNT] = { };
+static unsigned hotkey_held[config_HotkeyIndex_COUNT] = { };
 
 static bool is_available(int hotkey);
 static bool matches(const SDL_Event* event, const config_Hotkey& hotkey, bool allow_repeat);
@@ -85,10 +85,9 @@ bool hotkeys_process_event(const SDL_Event* event)
     {
         for (int i = 0; i < config_HotkeyIndex_COUNT; i++)
         {
-            if (hotkey_held[i] && (event->key.scancode == config_hotkeys[i].key))
+            if ((hotkey_held[i] & 1) && (event->key.scancode == config_hotkeys[i].key))
             {
-                hotkey_held[i] = false;
-                gui_hotkey((config_HotkeyIndex)i, false);
+                hotkeys_set_held((config_HotkeyIndex)i, -1, false);
                 return true;
             }
         }
@@ -106,15 +105,27 @@ bool hotkeys_process_event(const SDL_Event* event)
         if (!matches(event, config_hotkeys[i], (definition.flags & HOTKEY_FLAG_REPEAT) != 0) || !is_available(i))
             continue;
 
-        if ((definition.flags & HOTKEY_FLAG_HOLD) != 0)
-            hotkey_held[i] = true;
-
         emu_host_hotkey_used();
-        gui_hotkey((config_HotkeyIndex)i, true);
+
+        if (definition.flags & HOTKEY_FLAG_HOLD)
+            hotkeys_set_held((config_HotkeyIndex)i, -1, true);
+        else
+            gui_hotkey((config_HotkeyIndex)i, true);
+
         return true;
     }
 
     return process_debug_edit(event);
+}
+
+void hotkeys_set_held(config_HotkeyIndex hotkey, int controller, bool pressed)
+{
+    unsigned source = 1u << (controller + 1);
+    unsigned previous = hotkey_held[hotkey];
+    hotkey_held[hotkey] = pressed ? previous | source : previous & ~source;
+
+    if ((previous == 0) != (hotkey_held[hotkey] == 0))
+        gui_hotkey(hotkey, pressed);
 }
 
 void hotkeys_release_held(void)
@@ -124,7 +135,7 @@ void hotkeys_release_held(void)
         if (!hotkey_held[i])
             continue;
 
-        hotkey_held[i] = false;
+        hotkey_held[i] = 0;
         gui_hotkey((config_HotkeyIndex)i, false);
     }
 }

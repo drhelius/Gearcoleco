@@ -179,10 +179,7 @@ void events_emu(void)
     SDL_PumpEvents();
 
     for (int controller = 0; controller < 2; controller++)
-    {
         input_poll_controller(controller);
-        gamepad_check_shortcuts(controller);
-    }
 }
 
 void events_sync_input(void)
