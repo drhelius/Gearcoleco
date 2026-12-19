@@ -31,6 +31,9 @@
 
 extern bool g_mcp_stdio_mode;
 
+static const char* const k_mcp_key_mapper_error = "Guest frames cannot advance while the key mapper is open. "
+    "Use close_key_mapper first.";
+
 enum McpTransportMode
 {
     MCP_TRANSPORT_STDIO,
@@ -65,6 +68,7 @@ struct McpInputMacroState
     bool active;
     json request_id;
     std::vector<McpInputMacroStep> steps;
+    std::vector<McpInputMacroStep> held;
     size_t step_index;
     bool waiting;
     u64 wait_target_frame;
@@ -78,6 +82,7 @@ struct McpFrameStepState
     bool active;
     json request_id;
     int requested_frames;
+    bool restore_pause;
     u64 start_frame;
     u64 target_frame;
 };
@@ -207,6 +212,27 @@ public:
                 i++;
         }
 
+        if (emu_key_mapper_is_open() && (m_inputMacro.active ||
+            (m_frameStep.active && emu_frame_counter < m_frameStep.target_frame)))
+        {
+            if (emu_debug_command == Debug_Command_StepFrame)
+            {
+                emu_debug_step_frames_pending = 0;
+                emu_debug_command = Debug_Command_None;
+            }
+
+            if (m_inputMacro.active)
+                finish_input_macro_error(k_mcp_key_mapper_error);
+            else
+            {
+                if (m_frameStep.restore_pause)
+                    emu_pause();
+
+                finish_frame_step();
+            }
+            return;
+        }
+
         if (m_frameStep.active)
         {
             DebugCommand* pause_cmd = m_commandQueue.Pop("debug_pause");
@@ -259,6 +285,18 @@ public:
         DebugCommand* cmd = NULL;
         while ((cmd = m_commandQueue.Pop()) != NULL)
         {
+            if (emu_key_mapper_is_open() && (normalize_tool_name(cmd->toolName) == "debug_step_frame" ||
+                is_controller_macro_command(cmd->toolName)))
+            {
+                DebugResponse* resp = new DebugResponse();
+                resp->requestId = cmd->requestId;
+                resp->result = {{"error", k_mcp_key_mapper_error}};
+                update_response_error(resp);
+                m_responseQueue.Push(resp);
+                SafeDelete(cmd);
+                continue;
+            }
+
             if (is_sync_step_frame_command(cmd->toolName, cmd->arguments))
             {
                 int frames = cmd->arguments.value("frames", 1);
@@ -286,6 +324,7 @@ public:
                     m_frameStep.active = true;
                     m_frameStep.request_id = cmd->requestId;
                     m_frameStep.requested_frames = frames;
+                    m_frameStep.restore_pause = emu_is_paused();
                     m_frameStep.start_frame = emu_frame_counter;
                     m_frameStep.target_frame = emu_frame_counter + (u64)frames;
                     m_debugAdapter->StepFrame(frames);
@@ -438,6 +477,7 @@ private:
         m_frameStep.active = false;
         m_frameStep.request_id = json();
         m_frameStep.requested_frames = 0;
+        m_frameStep.restore_pause = false;
         m_frameStep.start_frame = 0;
         m_frameStep.target_frame = 0;
     }
@@ -463,7 +503,8 @@ private:
         if (!complete)
         {
             resp->isToolError = true;
-            resp->errorMessage = "Synchronous frame step interrupted before all requested frames completed";
+            resp->errorMessage = emu_key_mapper_is_open() ? k_mcp_key_mapper_error :
+                "Synchronous frame step interrupted before all requested frames completed";
             resp->result["error"] = resp->errorMessage;
         }
 
@@ -476,6 +517,7 @@ private:
         m_inputMacro.active = false;
         m_inputMacro.request_id = json();
         m_inputMacro.steps.clear();
+        m_inputMacro.held.clear();
         m_inputMacro.step_index = 0;
         m_inputMacro.waiting = false;
         m_inputMacro.wait_target_frame = 0;
@@ -523,7 +565,7 @@ private:
         reset_input_macro();
         m_inputMacro.request_id = request_id;
         m_inputMacro.command_count = (int)commands.size();
-        m_inputMacro.restore_pause = emu_is_paused() && !emu_is_debug_idle();
+        m_inputMacro.restore_pause = emu_is_paused();
 
         for (size_t i = 0; i < commands.size(); i++)
         {
@@ -616,7 +658,7 @@ private:
 
         std::string button = command[action];
 
-        if (!is_valid_button_name(button))
+        if (!normalize_button_name(button))
         {
             error = "invalid button name";
             return false;
@@ -636,23 +678,20 @@ private:
         return true;
     }
 
-    bool is_valid_button_name(const std::string& button) const
+    bool normalize_button_name(std::string& button) const
     {
-        std::string button_lower = button;
-        std::transform(button_lower.begin(), button_lower.end(), button_lower.begin(),
+        std::transform(button.begin(), button.end(), button.begin(),
             [](unsigned char c) { return (char)std::tolower(c); });
 
-        return button_lower == "up" || button_lower == "down" ||
-            button_lower == "left" || button_lower == "right" ||
-            button_lower == "0" || button_lower == "1" || button_lower == "2" ||
-            button_lower == "3" || button_lower == "4" || button_lower == "5" ||
-            button_lower == "6" || button_lower == "7" || button_lower == "8" ||
-            button_lower == "9" || button_lower == "asterisk" || button_lower == "*" ||
-            button_lower == "hash" || button_lower == "#" ||
-            button_lower == "left_button" || button_lower == "right_button" ||
-            button_lower == "yellow" || button_lower == "red" ||
-            button_lower == "fire1" || button_lower == "fire2" ||
-            button_lower == "blue" || button_lower == "purple";
+        if (button == "*") button = "asterisk";
+        if (button == "#") button = "hash";
+        if (button == "yellow" || button == "fire1") button = "left_button";
+        if (button == "red" || button == "fire2") button = "right_button";
+
+        return button == "up" || button == "down" || button == "left" || button == "right" ||
+            (button.size() == 1 && button[0] >= '0' && button[0] <= '9') || button == "asterisk" ||
+            button == "hash" || button == "left_button" || button == "right_button" ||
+            button == "blue" || button == "purple";
     }
 
     void append_button_step(McpInputMacroStepType type, int player, const std::string& button)
@@ -712,6 +751,19 @@ private:
                 return;
             }
 
+            std::vector<McpInputMacroStep>& held = m_inputMacro.held;
+            for (size_t i = 0; i < held.size(); i++)
+            {
+                if (held[i].player == step.player && held[i].button == step.button)
+                {
+                    held.erase(held.begin() + i);
+                    break;
+                }
+            }
+
+            if (step.type == MCP_INPUT_MACRO_STEP_PRESS)
+                held.push_back(step);
+
             handle_controller_side_effects(core, action_result);
             m_inputMacro.step_index++;
         }
@@ -765,6 +817,12 @@ private:
     void finish_input_macro_error(const std::string& error)
     {
         bool restore_pause = m_inputMacro.restore_pause;
+
+        for (size_t i = 0; i < m_inputMacro.held.size(); i++)
+        {
+            const McpInputMacroStep& step = m_inputMacro.held[i];
+            m_debugAdapter->ControllerButton(step.player, step.button, "release");
+        }
 
         DebugResponse* resp = new DebugResponse();
         resp->requestId = m_inputMacro.request_id;
