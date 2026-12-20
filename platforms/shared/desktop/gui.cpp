@@ -396,6 +396,7 @@ bool gui_load_rom(const char* path, const char* symbol_path, gui_RomLoadMode mod
         return false;
 
     loading_rom_mode = config_debug.debug ? gui_RomLoadNoAutoState : mode;
+    gui_debug_disassembler_reset();
     loading_rom_active = true;
 
     return true;
