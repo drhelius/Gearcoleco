@@ -627,7 +627,7 @@ static void sdl_events(void)
             if (!file_dialog_active && !game_focus_is_captured_mouse_event(&event))
                 ImGui_ImplSDL3_ProcessEvent(&event);
 
-            bool keyboard_captured = file_dialog_active || ImGui::GetIO().WantCaptureKeyboard;
+            bool keyboard_captured = file_dialog_active || gui_entry_popup_active || ImGui::GetIO().WantCaptureKeyboard;
             bool hotkey_consumed = false;
 
             if (!keyboard_captured || (event.type == SDL_EVENT_KEY_UP))
