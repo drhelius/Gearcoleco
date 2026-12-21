@@ -35,7 +35,7 @@
 
 static void draw_context_menu_sprites(int index);
 static void draw_context_menu_background(void);
-static void draw_context_menu_tiles(const char* popup_id);
+static void draw_context_menu_tiles(void);
 
 void gui_debug_window_tms9918a_nametable(void)
 {
@@ -235,160 +235,153 @@ void gui_debug_window_tms9918a_nametable(void)
 
 void gui_debug_window_tms9918a_patterns(void)
 {
+    Video* video = emu_get_core()->GetVideo();
+    int mode = video->GetMode();
+    bool split_pattern_table = (mode == 2) || (mode == 3) || (mode == 6);
+    static ImVec2 window_sizes[] = { ImVec2(540, 456), ImVec2(562, 550) };
+    static int previous_layout = -1;
+    int layout = split_pattern_table ? 1 : 0;
+
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8.0f);
     ImGui::SetNextWindowPos(ImVec2(100, 100), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(540, 456), ImGuiCond_FirstUseEver);
+    if (layout != previous_layout)
+        ImGui::SetNextWindowSize(window_sizes[layout]);
 
     ImGui::Begin("TMS9918A Pattern Table", &config_debug.show_tms9918a_patterns);
 
-    static int selected_tile_x = -1;
-    static int selected_tile_y = -1;
+    previous_layout = layout;
+    if (!ImGui::IsWindowDocked() && !ImGui::IsWindowCollapsed())
+        window_sizes[layout] = ImGui::GetWindowSize();
 
-    if (ImGui::IsWindowAppearing())
-    {
-        selected_tile_x = -1;
-        selected_tile_y = -1;
-    }
-
-    GearcolecoCore* core = emu_get_core();
-    Video* video = core->GetVideo();
-    u8* regs = video->GetRegisters();
-    int mode = video->GetMode();
-
-    bool window_hovered = ImGui::IsWindowHovered();
+    static int selected_tile = -1;
     static bool show_grid = true;
-    bool split_pattern_table = (mode == 2) || (mode == 3) || (mode == 6);
-    int section_count = split_pattern_table ? 3 : 1;
-    int lines_per_section = split_pattern_table ? 8 : 32;
-    int visible_lines = section_count * lines_per_section;
+    static const char* section_names[] = { "Top", "Middle", "Bottom", "Sprites" };
+    int section_count = split_pattern_table ? 4 : 1;
+    int lines = split_pattern_table ? 8 : 32;
     float scale = 1.5f;
     float width = 8.0f * 32.0f * scale;
-    float section_height = 8.0f * lines_per_section * scale;
-    float spacing = 8.0f * scale;
-    float section_margin = 10.0f;
-    ImDrawList* draw_list = ImGui::GetWindowDrawList();
-    ImGuiIO& io = ImGui::GetIO();
+    float height = 8.0f * lines * scale;
+    ImTextureID texture = (ImTextureID)(intptr_t)ogl_renderer_emu_debug_vram_tiles;
 
-    if (selected_tile_y >= visible_lines)
-    {
-        selected_tile_x = -1;
-        selected_tile_y = -1;
-    }
+    if (ImGui::IsWindowAppearing())
+        selected_tile = -1;
 
     ImGui::Checkbox("Show Grid##grid_tiles", &show_grid); ImGui::SameLine();
     ImGui::Checkbox("Color", &emu_debug_tile_color_mode);
+    if (split_pattern_table)
+    {
+        ImGui::SameLine();
+        ImGui::Checkbox("16x16 Sprites", &emu_debug_sprite_patterns_16);
+        if (emu_debug_sprite_patterns_16 && (selected_tile >= 768))
+            selected_tile &= ~3;
+    }
 
     ImGui::Columns(2, "tiles", false);
-    ImGui::SetColumnOffset(1, width + 10.0f);
+    float table_width = split_pattern_table ? width + ImGui::GetStyle().ScrollbarSize + 2.0f : width;
+    ImGui::SetColumnOffset(1, table_width + 10.0f);
+    if (split_pattern_table)
+        ImGui::BeginChild("##pattern_banks", ImVec2(table_width, 0.0f));
 
-    int hovered_tile_x = -1;
-    int hovered_tile_y = -1;
-    int hovered_section = -1;
-
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    int hovered_tile = -1;
+    bool jump_to_tile = false;
     for (int section = 0; section < section_count; section++)
     {
-        ImVec2 p_tiles = ImGui::GetCursorScreenPos();
-        float tex_y_start = (float)(section * lines_per_section) / 32.0f;
-        float tex_y_end = (float)((section + 1) * lines_per_section) / 32.0f;
+        bool sprites_16 = (section == 3) && emu_debug_sprite_patterns_16;
+        int columns = sprites_16 ? 16 : 32;
+        int rows = sprites_16 ? 4 : lines;
+        int patterns = sprites_16 ? 4 : 1;
+        int first_tile = section * 256;
+        float spacing = width / columns;
 
-        ImGui::Image((ImTextureID)(intptr_t)ogl_renderer_emu_debug_vram_tiles, ImVec2(width, section_height), ImVec2(0.0f, tex_y_start), ImVec2(1.0f, tex_y_end));
+        if (split_pattern_table)
+        {
+            int table_addr = emu_get_tms9918a_pattern_table_address(section);
+            ImGui::TextColored(cyan, "%s  $%04X", section_names[section], table_addr);
+        }
 
-        char popup_id[32];
-        snprintf(popup_id, sizeof(popup_id), "##tiles_ctx_%d", section);
-        draw_context_menu_tiles(popup_id);
+        ImVec2 p = ImGui::GetCursorScreenPos();
+        float uv_start = (float)(section * lines) / 32.0f;
+        float uv_end = (float)((section + 1) * lines) / 32.0f;
+        ImGui::PushID(section);
+        ImGui::Image(texture, ImVec2(width, height), ImVec2(0.0f, uv_start), ImVec2(1.0f, uv_end));
+        bool hovered = ImGui::IsItemHovered();
+        draw_context_menu_tiles();
+        ImGui::PopID();
 
         if (show_grid)
         {
-            float x = p_tiles.x;
-            for (int grid_col = 0; grid_col <= 32; grid_col++)
+            for (int n = 0; n <= columns; n++)
+                draw_list->AddLineV(p.x + n * spacing, p.y, p.y + height, ImColor(dark_gray), 1.0f);
+            for (int n = 0; n <= rows; n++)
+                draw_list->AddLineH(p.x, p.x + width, p.y + n * spacing, ImColor(dark_gray), 1.0f);
+        }
+
+        if (hovered)
+        {
+            ImVec2 mouse = ImGui::GetMousePos();
+            int x = (int)((mouse.x - p.x) / spacing);
+            int y = (int)((mouse.y - p.y) / spacing);
+            hovered_tile = first_tile + (y * columns + x) * patterns;
+
+            if (ImGui::IsMouseClicked(0))
             {
-                draw_list->AddLineV(x, p_tiles.y, p_tiles.y + section_height, ImColor(dark_gray), 1.0f);
-                x += spacing;
+                selected_tile = (selected_tile == hovered_tile) ? -1 : hovered_tile;
+                jump_to_tile = selected_tile >= 0;
             }
 
-            float y = p_tiles.y;
-            for (int grid_row = 0; grid_row <= lines_per_section; grid_row++)
+            if (hovered_tile != selected_tile)
             {
-                draw_list->AddLineH(p_tiles.x, p_tiles.x + width, y, ImColor(dark_gray), 1.0f);
-                y += spacing;
+                ImVec2 pos(p.x + x * spacing, p.y + y * spacing);
+                draw_list->AddRect(pos, ImVec2(pos.x + spacing, pos.y + spacing), ImColor(cyan),
+                    2.0f, 2.0f, ImDrawFlags_StrokeCenterBiased);
             }
         }
 
-        float mouse_x = io.MousePos.x - p_tiles.x;
-        float mouse_y = io.MousePos.y - p_tiles.y;
-
-        if (window_hovered && (mouse_x >= 0.0f) && (mouse_x < width) && (mouse_y >= 0.0f) && (mouse_y < section_height))
+        if ((selected_tile >= first_tile) && (selected_tile < first_tile + lines * 32))
         {
-            hovered_tile_x = (int)(mouse_x / spacing);
-            hovered_tile_y = (int)(mouse_y / spacing) + (section * lines_per_section);
-            hovered_section = section;
-        }
-
-        int section_first_line = section * lines_per_section;
-        int section_last_line = section_first_line + lines_per_section;
-
-        if ((selected_tile_x >= 0) && (selected_tile_y >= section_first_line) && (selected_tile_y < section_last_line))
-        {
-            int selected_local_y = selected_tile_y - section_first_line;
+            int index = (selected_tile - first_tile) / patterns;
+            ImVec2 pos(p.x + (index % columns) * spacing, p.y + (index / columns) * spacing);
             float t = (float)(0.5 + 0.5 * sin(ImGui::GetTime() * 4.0));
             ImVec4 pulse_color = gui_lerp_color(red, white, t);
-            draw_list->AddRect(ImVec2(p_tiles.x + (selected_tile_x * spacing), p_tiles.y + (selected_local_y * spacing)), ImVec2(p_tiles.x + ((selected_tile_x + 1) * spacing), p_tiles.y + ((selected_local_y + 1) * spacing)), ImColor(pulse_color), 2.0f, 2.0f, ImDrawFlags_StrokeCenterBiased);
-        }
-
-        if ((hovered_section == section) && !(hovered_tile_x == selected_tile_x && hovered_tile_y == selected_tile_y))
-        {
-            int hovered_local_y = hovered_tile_y - section_first_line;
-            draw_list->AddRect(ImVec2(p_tiles.x + (hovered_tile_x * spacing), p_tiles.y + (hovered_local_y * spacing)), ImVec2(p_tiles.x + ((hovered_tile_x + 1) * spacing), p_tiles.y + ((hovered_local_y + 1) * spacing)), ImColor(cyan), 2.0f, 2.0f, ImDrawFlags_StrokeCenterBiased);
-        }
-
-        if (section < section_count - 1)
-            ImGui::Dummy(ImVec2(0.0f, section_margin));
-    }
-
-    if (hovered_tile_x >= 0 && ImGui::IsMouseClicked(0))
-    {
-        if (selected_tile_x == hovered_tile_x && selected_tile_y == hovered_tile_y)
-        {
-            selected_tile_x = -1;
-            selected_tile_y = -1;
-        }
-        else
-        {
-            selected_tile_x = hovered_tile_x;
-            selected_tile_y = hovered_tile_y;
-
-            int tile = (hovered_tile_y << 5) + hovered_tile_x;
-            int pattern_table_addr = (regs[4] & (split_pattern_table ? 0x04 : 0x07)) << 11;
-            int goto_addr = (pattern_table_addr + (tile << 3)) & 0x3FFF;
-            gui_debug_memory_goto(MEMORY_EDITOR_VRAM, goto_addr);
+            draw_list->AddRect(pos, ImVec2(pos.x + spacing, pos.y + spacing), ImColor(pulse_color),
+                2.0f, 2.0f, ImDrawFlags_StrokeCenterBiased);
         }
     }
 
-    int tile_x = (hovered_tile_x >= 0) ? hovered_tile_x : selected_tile_x;
-    int tile_y = (hovered_tile_y >= 0) ? hovered_tile_y : selected_tile_y;
+    if (split_pattern_table)
+        ImGui::EndChild();
 
-    if (tile_x >= 0 && tile_y >= 0)
+    int tile = (hovered_tile >= 0) ? hovered_tile : selected_tile;
+    if (tile >= 0)
     {
+        int section = split_pattern_table ? tile / 256 : 0;
+        int number = tile - section * 256;
+        bool sprites_16 = (section == 3) && emu_debug_sprite_patterns_16;
+        int size = sprites_16 ? 16 : 8;
+        int index = sprites_16 ? number / 4 : number;
+        int columns = 256 / size;
+        int x = (index % columns) * size;
+        int y = section * 64 + (index / columns) * size;
+        int table_addr = emu_get_tms9918a_pattern_table_address(section);
+        int tile_addr = (table_addr + (number << 3)) & 0x3FFF;
+
+        if (jump_to_tile)
+            gui_debug_memory_goto(MEMORY_EDITOR_VRAM, tile_addr);
+
         ImGui::NextColumn();
-
-        ImGui::Image((ImTextureID)(intptr_t)ogl_renderer_emu_debug_vram_tiles, ImVec2(128.0f, 128.0f), ImVec2((1.0f / 32.0f) * tile_x, (1.0f / 32.0f) * tile_y), ImVec2((1.0f / 32.0f) * (tile_x + 1), (1.0f / 32.0f) * (tile_y + 1)));
+        ImGui::Image(texture, ImVec2(128.0f, 128.0f), ImVec2(x / 256.0f, y / 256.0f),
+            ImVec2((x + size) / 256.0f, (y + size) / 256.0f));
 
         ImGui::PushFont(gui_default_font);
-
         ImGui::TextColored(brown, "DETAILS:");
-
-        int tile = (tile_y << 5) + tile_x;
-        int pattern_table_addr = (regs[4] & (split_pattern_table ? 0x04 : 0x07)) << 11;
-        int section = split_pattern_table ? (tile_y / lines_per_section) : 0;
-        int table_addr = (pattern_table_addr + (split_pattern_table ? (section * 0x800) : 0)) & 0x3FFF;
-        int tile_in_section = ((tile_y % lines_per_section) << 5) + tile_x;
-        int tile_addr = split_pattern_table ? ((table_addr + (tile_in_section << 3)) & 0x3FFF) : ((pattern_table_addr + (tile << 3)) & 0x3FFF);
+        if (split_pattern_table)
+            ImGui::Text("%s", section_names[section]);
 
         ImGui::TextColored(cyan, " Table Addr:"); ImGui::SameLine();
         ImGui::Text("$%04X", table_addr);
-
         ImGui::TextColored(cyan, " Tile Number:"); ImGui::SameLine();
-        ImGui::Text("$%03X", tile);
+        ImGui::Text("$%03X", number);
         ImGui::TextColored(cyan, " Tile Addr:"); ImGui::SameLine();
         ImGui::Text("$%04X", tile_addr);
 
@@ -810,9 +803,9 @@ static void draw_context_menu_background(void)
     ImGui::PushFont(gui_default_font);
 }
 
-static void draw_context_menu_tiles(const char* popup_id)
+static void draw_context_menu_tiles(void)
 {
-    if (ImGui::BeginPopupContextItem(popup_id))
+    if (ImGui::BeginPopupContextItem("##tiles_ctx"))
     {
         if (ImGui::Selectable("Save Pattern Table As..."))
             gui_file_dialog_save_tiles();

@@ -155,6 +155,7 @@ bool emu_init(bool host_audio)
     emu_frame_counter = 0;
     emu_video_frame_counter = 0;
     emu_debug_tile_color_mode = true;
+    emu_debug_sprite_patterns_16 = true;
     emu_debug_f18a_layer = 0;
     emu_debug_f18a_pattern_palette = 0;
     loaded_content_path[0] = '\0';
@@ -2149,6 +2150,20 @@ static void update_debug_background_buffer(void)
     }
 }
 
+int emu_get_tms9918a_pattern_table_address(int section)
+{
+    Video* video = gearcoleco->GetVideo();
+    u8* regs = video->GetRegisters();
+    int mode = video->GetMode();
+    bool split_pattern_table = (mode == 2) || (mode == 3) || (mode == 6);
+
+    if (split_pattern_table && (section == 3))
+        return (regs[6] & 0x07) << 11;
+
+    int base = (regs[4] & (split_pattern_table ? 0x04 : 0x07)) << 11;
+    return (base + section * 0x800) & 0x3FFF;
+}
+
 static void update_debug_tile_buffer(void)
 {
     Video* video = gearcoleco->GetVideo();
@@ -2157,7 +2172,8 @@ static void update_debug_tile_buffer(void)
     int mode = video->GetMode();
 
     bool split_pattern_table = (mode == 2) || (mode == 3) || (mode == 6);
-    int pattern_table_addr = (regs[4] & (split_pattern_table ? 0x04 : 0x07)) << 11;
+    int pattern_table_addr = emu_get_tms9918a_pattern_table_address(0);
+    int height = split_pattern_table ? 192 : 256;
 
     if (emu_debug_tile_color_mode)
     {
@@ -2166,11 +2182,9 @@ static void update_debug_tile_buffer(void)
         backdrop_color = (backdrop_color > 0) ? backdrop_color : 1;
 
         if (mode == 2)
-        {
-            pattern_table_addr &= 0x2000;
             color_table_addr &= 0x2000;
-        }
-        for (int y = 0; y < 256; y++)
+
+        for (int y = 0; y < height; y++)
         {
             int width_y = (y * 256);
             int tile_y = y / 8;
@@ -2250,7 +2264,7 @@ static void update_debug_tile_buffer(void)
     }
     else
     {
-        for (int y = 0; y < 256; y++)
+        for (int y = 0; y < height; y++)
         {
             int width_y = (y * 256);
             int tile_y = y / 8;
@@ -2269,6 +2283,29 @@ static void update_debug_tile_buffer(void)
 
                 debug_tile_buffer[pixel] = color ? 15 : 0;
             }
+        }
+    }
+
+    if (!split_pattern_table)
+        return;
+
+    int sprite_pattern_addr = emu_get_tms9918a_pattern_table_address(3);
+    for (int tile = 0; tile < 256; tile++)
+    {
+        int x = (tile % 32) * 8;
+        int y = (tile / 32) * 8;
+        if (emu_debug_sprite_patterns_16)
+        {
+            x = ((tile / 4) % 16) * 16 + ((tile >> 1) & 1) * 8;
+            y = (tile / 64) * 16 + (tile & 1) * 8;
+        }
+
+        for (int line = 0; line < 8; line++)
+        {
+            u8 pattern = vram[sprite_pattern_addr + tile * 8 + line];
+            int pixel = (height + y + line) * 256 + x;
+            for (int bit = 0; bit < 8; bit++)
+                debug_tile_buffer[pixel + bit] = IsSetBit(pattern, 7 - bit) ? 15 : 0;
         }
     }
 }
