@@ -41,6 +41,7 @@ public:
 private:
     u8 m_RomBank;
     u32 m_RomBankAddress;
+    u16 m_Hotspot;
 };
 
 inline MegaCartMapper::MegaCartMapper(Cartridge* pCartridge) : Mapper(pCartridge)
@@ -56,6 +57,7 @@ inline void MegaCartMapper::Reset()
 {
     m_RomBank = 0;
     m_RomBankAddress = 0;
+    m_Hotspot = m_pCartridge->GetMegaCartHotspot();
 }
 
 inline u8 MegaCartMapper::Read(u16 address)
@@ -69,7 +71,7 @@ inline u8 MegaCartMapper::Read(u16 address)
     }
     else
     {
-        if (address >= 0xFFC0)
+        if (address >= m_Hotspot)
         {
             u8 old_bank = m_RomBank;
             m_RomBank = address & (m_pCartridge->GetROMBankCount() - 1);
@@ -94,7 +96,7 @@ inline u8 MegaCartMapper::Peek(u16 address)
     else
     {
         u32 romBankAddress = m_RomBankAddress;
-        if (address >= 0xFFC0)
+        if (address >= m_Hotspot)
         {
             u8 romBank = address & (m_pCartridge->GetROMBankCount() - 1);
             romBankAddress = romBank << 14;
@@ -106,7 +108,7 @@ inline u8 MegaCartMapper::Peek(u16 address)
 inline void MegaCartMapper::Write(u16 address, u8 value)
 {
     UNUSED(value);
-    if (address >= 0xFFC0)
+    if (address >= m_Hotspot)
     {
         u8 old_bank = m_RomBank;
         m_RomBank = address & (m_pCartridge->GetROMBankCount() - 1);

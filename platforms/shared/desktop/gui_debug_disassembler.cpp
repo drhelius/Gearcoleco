@@ -1394,7 +1394,7 @@ static u8 get_address_bank(u16 address)
 {
     GearcolecoCore* core = emu_get_core();
     Cartridge* cart = core->GetCartridge();
-    if (address >= 0xFFC0 && cart->GetType() == Cartridge::CartridgeMegaCart &&
+    if (cart->GetType() == Cartridge::CartridgeMegaCart && address >= cart->GetMegaCartHotspot() &&
         (core->GetMachine() != GC_MACHINE_ADAM ||
             core->GetAdam()->GetMemorySource(address) == Adam::MemorySourceCartridge))
         return (u8)(address & (cart->GetROMBankCount() - 1));
@@ -2499,7 +2499,8 @@ static bool symbol_bank_available(u16 address, u8 bank)
 
 static int peek_symbol_byte(u16 address)
 {
-    if (address >= 0xFFC0 && emu_get_core()->GetCartridge()->GetType() == Cartridge::CartridgeMegaCart &&
+    Cartridge* cart = emu_get_core()->GetCartridge();
+    if (cart->GetType() == Cartridge::CartridgeMegaCart && address >= cart->GetMegaCartHotspot() &&
         get_address_bank(address) != emu_get_core()->GetMemory()->GetBank(address))
         return -1;
     return peek_address(address);

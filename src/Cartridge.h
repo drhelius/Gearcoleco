@@ -78,6 +78,10 @@ public:
     {
         return m_iROMBankCount;
     }
+    u16 GetMegaCartHotspot() const
+    {
+        return ((m_iROMBankCount == 128) || (m_iROMBankCount == 256)) ? 0xFF00 : 0xFFC0;
+    }
     const char* GetFilePath() const;
     const char* GetFileName() const;
     const char* GetFileDirectory() const;
