@@ -452,9 +452,7 @@ u8 F18A::GetF18AStatusRegister(int index) const
         case 0: return m_VdpStatus;
         case 1:
         {
-            bool blank = (m_iRenderLine >= m_screen_height) || (m_iCycleCounter < m_Timing[TIMING_DISPLAY]);
-
-            return 0xE0 | (blank ? 0x02 : 0) | (m_f18a_line_interrupt_pending ? 0x01 : 0);
+            return 0xE0 | (IsF18ABlank() ? 0x02 : 0) | (m_f18a_line_interrupt_pending ? 0x01 : 0);
         }
         case 2: return (m_f18a_gpu.IsRunning() ? 0x80 : 0) | m_f18a_gpu.GetUserStatus();
         case 3: return GetF18AScanline();
@@ -470,6 +468,20 @@ u8 F18A::GetF18AStatusRegister(int index) const
         case 15: return m_f18a_register_read;
         default: return 0;
     }
+}
+
+bool F18A::IsF18ABlank() const
+{
+    int second = m_iCycleCounter >= F18A_VGA_LINE_CYCLES ? 1 : 0;
+    int counter = MIN((m_iRenderLine * 2) + second, 0x1FF);
+
+    if ((counter & 1) == 0)
+        return false;
+
+    int cycle = m_iCycleCounter - (second * F18A_VGA_LINE_CYCLES);
+    int rasters = MAX(m_iLinesPerFrame * 2, 525);
+    int raster = ((m_iRenderLine * 2) + second + (IsSetBit(m_VdpRegister[49], 6) ? rasters - 2 : 46)) % rasters;
+    return (raster >= 480) || (cycle >= F18A_VGA_HBLANK_CYCLE);
 }
 
 void F18A::UpdateF18AMode()
@@ -1229,7 +1241,7 @@ u8 F18A::ReadF18AGPUByte(u16 address)
         case 6:
             return ReadF18ARegister(address & 0x3F);
         case 7:
-            return (address & 1) ? (GetF18AStatusRegister(1) & 0x02 ? 1 : 0) : GetF18AScanline();
+            return (address & 1) ? (IsF18ABlank() ? 1 : 0) : GetF18AScanline();
         case 8:
             return m_f18a_gpu.ReadDMARegister(address & 0x0F);
         case 10:

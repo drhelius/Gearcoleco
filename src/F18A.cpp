@@ -347,7 +347,42 @@ void F18A::SetNoSpriteLimit(bool noSpriteLimit)
 
 bool F18A::Tick(unsigned int clockCycles)
 {
+    if (!m_f18a_gpu.IsRunning() && !IsSetBit(m_VdpRegister[50], 6) &&
+        ((m_iCycleCounter + (int)clockCycles) <= GC_CYCLES_PER_LINE))
+    {
+        return RunCycles(clockCycles);
+    }
+
+    const int boundaries[] = { F18A_VGA_HBLANK_CYCLE, F18A_VGA_LINE_CYCLES, m_Timing[TIMING_RENDER],
+        F18A_VGA_LINE_CYCLES + F18A_VGA_HBLANK_CYCLE, GC_CYCLES_PER_LINE };
     bool return_vblank = false;
+
+    while (clockCycles > 0)
+    {
+        unsigned int cycles = clockCycles;
+
+        for (int i = 0; i < 5; i++)
+        {
+            if (m_iCycleCounter < boundaries[i])
+            {
+                cycles = MIN(cycles, (unsigned int)(boundaries[i] - m_iCycleCounter));
+                break;
+            }
+        }
+
+        return_vblank |= RunCycles(cycles);
+        clockCycles -= cycles;
+    }
+
+    return return_vblank;
+}
+
+bool F18A::RunCycles(unsigned int clockCycles)
+{
+    bool return_vblank = false;
+    bool gpu_idle = !m_f18a_gpu.IsRunning() && !IsSetBit(m_VdpRegister[50], 6);
+    bool blank = gpu_idle || IsF18ABlank();
+    int previous_cycle = m_iCycleCounter;
 
     RunF18AGPU(clockCycles);
 
@@ -359,6 +394,17 @@ bool F18A::Tick(unsigned int clockCycles)
     }
 
     m_iCycleCounter += clockCycles;
+
+    ///// PALETTE /////
+    if ((previous_cycle < F18A_VGA_LINE_CYCLES) && (m_iCycleCounter >= F18A_VGA_LINE_CYCLES) &&
+        (m_iRenderLine > 0) && (m_iRenderLine <= m_screen_height))
+    {
+        LatchF18ALinePalette(m_iRenderLine - 1);
+    }
+
+    ///// GPU HBLANK /////
+    if (!blank && IsSetBit(m_VdpRegister[50], 6) && (m_iCycleCounter < GC_CYCLES_PER_LINE) && IsF18ABlank())
+        m_f18a_gpu.Trigger();
 
     ///// VINT /////
     if (m_iRenderLine == m_screen_height)
@@ -391,16 +437,12 @@ bool F18A::Tick(unsigned int clockCycles)
     {
         m_LineEvents.render = true;
         ScanLine(m_iRenderLine);
-        if (m_iRenderLine < m_screen_height)
-            LatchF18ALinePalette(m_iRenderLine);
     }
 
     ///// END OF LINE /////
     if (m_iCycleCounter >= GC_CYCLES_PER_LINE)
     {
         LatchSpriteAttributes();
-        if (IsSetBit(m_VdpRegister[50], 6))
-            m_f18a_gpu.Trigger();
         if (m_iRenderLine == m_screen_height)
             return_vblank = true;
         m_iRenderLine++;

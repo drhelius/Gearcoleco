@@ -23,6 +23,10 @@
 #include "Video.h"
 #include "F18AGPU.h"
 
+// The F18A doubles lines: each Z80 line is two VGA lines of 796 pixels, 640 of them visible
+#define F18A_VGA_LINE_CYCLES (GC_CYCLES_PER_LINE / 2)
+#define F18A_VGA_HBLANK_CYCLE 92
+
 class Processor;
 class TraceLogger;
 
@@ -104,6 +108,7 @@ private:
     void LogSpriteBudget(int line, bool enhanced);
     INLINE void TraceMissedVBlank();
     void LogMissedVBlank();
+    bool RunCycles(unsigned int clockCycles);
     void ScanLine(int line);
     void RenderFrame32bit(u8* dstFrameBuffer, bool bgr, int size);
     void RenderFrame16bit(u8* dstFrameBuffer, bool bgr, bool green_6bit, int size);
@@ -126,6 +131,7 @@ private:
     void AdvanceF18ADataPortAddress();
     void UpdateIRQLine();
     u8 GetF18AScanline() const;
+    bool IsF18ABlank() const;
     void UpdateF18AMode();
     bool UseF18ARenderer();
     void RenderF18AScanline(int line);

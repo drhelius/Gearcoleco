@@ -81,6 +81,9 @@ void F18AGPU::RunCycles(int cycles, F18A* video)
         m_cycle_balance -= used;
         m_total_cycles += used;
     }
+
+    if (!m_running && (m_cycle_balance > 0))
+        m_cycle_balance = 0;
 }
 
 u16 F18AGPU::ReadWord(F18A* video, u16 address, int& cycles)
@@ -797,7 +800,7 @@ void F18AGPU::LoadState(std::istream& stream)
     stream.read(reinterpret_cast<char*>(&m_dma_decrement), sizeof(m_dma_decrement));
     stream.read(reinterpret_cast<char*>(&m_dma_fill), sizeof(m_dma_fill));
 
-    if ((m_cycle_balance > 0x100000) || (m_cycle_balance < -0x1000000))
+    if ((m_cycle_balance > 0x100000) || (m_cycle_balance < -0x1000000) || (!m_running && (m_cycle_balance > 0)))
         m_cycle_balance = 0;
 }
 
