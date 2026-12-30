@@ -14,7 +14,7 @@ Created by Nacho Sánchez. Follow me on X: https://x.com/drhelius
 Features:
     - Accurate Z80, TMS9918A VDP, SN76489 PSG and AY-3-8910 SGM emulation.
     - Optional original F18A V1.9 host, video, palette, interrupt, DMA and GPU emulation.
-    - ColecoVision Super Game Module and MegaCart support.
+    - ColecoVision Super Game Module, MegaCart and Phoenix SGM (.sgm) support.
     - Super Action Controller, Wheel Controller and Roller Controller support.
     - In-game ADAM keyboard mapper to bind host keys per game.
     - Save states with preview and rewind, and run-ahead.

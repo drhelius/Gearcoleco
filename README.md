@@ -96,7 +96,7 @@ Don't hesitate to report bugs or ask for new features by [opening an issue](http
 ## Features
 
 - Very accurate Z80 core, TMS9918A VDP, SN76489 PSG and AY-3-8910 SGM emulation.
-- Support for ColecoVision Super Game Module (SGM) and MegaCart ROMs.
+- Support for ColecoVision Super Game Module (SGM), MegaCart and Phoenix SGM (`.sgm`) ROMs.
 - Coleco ADAM computer and cartridge boot modes, full keyboard, ADAMnet, printer, Digital Data Pack and floppy support.
 - In-game ADAM keyboard mapper to bind host keys per game.
 - Optional F18A v1.9 emulation.
@@ -198,7 +198,7 @@ grave = none
 gearcoleco [options] [content_file] [symbol_file]
 
 Arguments:
-  [content_file]              Cartridge or ADAM media (.col, .cv, .rom, .bin, .ddp, .dsk, .zip, .m3u)
+  [content_file]              Cartridge or ADAM media (.col, .cv, .rom, .bin, .sgm, .ddp, .dsk, .zip, .m3u)
   [symbol_file]               Optional symbol file for debugging
 
 Options:
