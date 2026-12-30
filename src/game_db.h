@@ -26,7 +26,9 @@ enum GC_GameDBMode
     GC_GameDBMode_SRAM = 1,
     GC_GameDBMode_OCM = 2,
     GC_GameDBMode_F18A = 4,
+    GC_GameDBMode_PhoenixSGM = 8,
     GC_GameDBMode_OCM_F18A = GC_GameDBMode_OCM | GC_GameDBMode_F18A,
+    GC_GameDBMode_PhoenixSGM_F18A = GC_GameDBMode_PhoenixSGM | GC_GameDBMode_F18A,
 };
 
 struct GC_GameDBEntry
@@ -63,6 +65,8 @@ const GC_GameDBEntry kGameDatabase[] =
     {0x0BEAFDED, "F18A Scroll (PVColLib)", GC_GameDBMode_F18A},
     {0x8D6F8E5F, "F18A Bitmap (PVColLib)", GC_GameDBMode_F18A},
     {0xB57F5412, "F18A Mandelbrot GPU", GC_GameDBMode_F18A},
+    {0x2C542438, "The Blackwood Mansion (MegaCart)", GC_GameDBMode_F18A},
+    {0xBCEFEF4A, "The Blackwood Mansion (Phoenix SGM)", GC_GameDBMode_PhoenixSGM_F18A},
 
     {0, 0, GC_GameDBMode_None}
 };

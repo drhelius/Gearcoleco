@@ -678,6 +678,12 @@ void Cartridge::GetInfoFromDB(u32 crc)
                     m_pEEPROM[j] = 0xFF;
             }
 
+            if (kGameDatabase[i].mode & GC_GameDBMode_PhoenixSGM)
+            {
+                Log("Cartridge with Phoenix SGM mapper");
+                m_Type = CartridgePhoenixSGM;
+            }
+
             if (kGameDatabase[i].mode & GC_GameDBMode_F18A)
             {
                 Log("Cartridge requires F18A");
