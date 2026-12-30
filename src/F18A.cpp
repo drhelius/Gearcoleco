@@ -591,8 +591,8 @@ void F18A::RenderBackground(int line)
     int name_table_addr = m_VdpRegister[2] << 10;
     int color_table_addr = m_VdpRegister[3] << 6;
     int pattern_table_addr = m_VdpRegister[4] << 11;
-    int region_mask = ((m_VdpRegister[4] & 0x03) << 8) | 0xFF;
     int color_mask = ((m_VdpRegister[3] & 0x7F) << 3) | 0x07;
+    int region_mask = ((m_VdpRegister[4] & 0x03) << 8) | (color_mask & 0xFF);
     int backdrop_color = m_VdpRegister[7] & 0x0F;
     backdrop_color = (backdrop_color > 0) ? backdrop_color : 1;
 

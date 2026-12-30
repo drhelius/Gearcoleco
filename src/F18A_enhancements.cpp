@@ -605,7 +605,7 @@ void F18A::RenderF18ATileLayer(int line, bool layer2)
         if (mode.legacy_mode == 4)
         {
             int region = (tile_row & 0x18) << 5;
-            int mask = ((m_VdpRegister[4] & 3) << 8) | 0xFF;
+            int mask = ((m_VdpRegister[4] & 3) << 8) | ((ctba & 0x1F) << 3) | 7;
             pattern_address = (m_VdpRegister[4] & 4) << 11;
             pattern_address += (((name + region) & mask) << 3) + pattern_y;
         }
@@ -639,8 +639,8 @@ void F18A::RenderF18ATileLayer(int line, bool layer2)
             else if (mode.legacy_mode == 4)
             {
                 int region = (tile_row & 0x18) << 5;
-                int mask = ((m_VdpRegister[3] & 0x7F) << 3) | 7;
-                int color_address = ((m_VdpRegister[3] & 0x80) << 6) + ((((name + region) & mask) << 3) + pattern_y);
+                int mask = ((ctba & 0x7F) << 3) | 7;
+                int color_address = ((ctba & 0x80) << 6) + ((((name + region) & mask) << 3) + pattern_y);
                 color_byte = ReadVRAM((u16)color_address);
             }
             else
@@ -1011,7 +1011,7 @@ bool F18A::GetDebugTileInfo(int x, int y, bool layer2, F18ADebugTileInfo& info)
     if (mode.legacy_mode == 4)
     {
         int region = (tile_row & 0x18) << 5;
-        int mask = ((m_VdpRegister[4] & 3) << 8) | 0xFF;
+        int mask = ((m_VdpRegister[4] & 3) << 8) | ((ctba & 0x1F) << 3) | 7;
         pattern_address = (m_VdpRegister[4] & 4) << 11;
         pattern_address += (((name + region) & mask) << 3) + pattern_y;
     }
