@@ -125,6 +125,7 @@ private:
     bool HandleF18AUnlockWrite(u8 index, u8 value);
     void AdvanceF18ADataPortAddress();
     void UpdateIRQLine();
+    u8 GetF18AScanline() const;
     void UpdateF18AMode();
     bool UseF18ARenderer();
     void RenderF18AScanline(int line);
@@ -281,6 +282,11 @@ inline int F18A::GetMode()
 inline u16* F18A::GetFrameBuffer()
 {
     return m_pFrameBuffer;
+}
+
+inline u8 F18A::GetF18AScanline() const
+{
+    return (u8)MIN(m_iRenderLine, 0xFF);
 }
 
 INLINE u8 F18A::ReadVRAM(u16 address) const

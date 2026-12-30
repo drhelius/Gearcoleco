@@ -308,7 +308,7 @@ void F18A::WriteF18ARegister(u8 index, u8 value, bool from_gpu)
         {
             u8 old_value = m_VdpRegister[index];
             m_VdpRegister[index] = value;
-            if ((value != 0) && (value == m_iRenderLine) && (old_value != value))
+            if ((value != 0) && (value == GetF18AScanline()) && (old_value != value))
             {
                 m_f18a_line_interrupt_pending = true;
                 UpdateIRQLine();
@@ -457,7 +457,7 @@ u8 F18A::GetF18AStatusRegister(int index) const
             return 0xE0 | (blank ? 0x02 : 0) | (m_f18a_line_interrupt_pending ? 0x01 : 0);
         }
         case 2: return (m_f18a_gpu.IsRunning() ? 0x80 : 0) | m_f18a_gpu.GetUserStatus();
-        case 3: return m_iRenderLine < m_screen_height ? (u8)m_iRenderLine : 0;
+        case 3: return GetF18AScanline();
         case 4: return (u8)m_f18a_counter_snapshot_nano;
         case 5: return (m_f18a_counter_snapshot_nano >> 8) & 0x03;
         case 6: return (u8)m_f18a_counter_snapshot_micro;
@@ -1229,8 +1229,7 @@ u8 F18A::ReadF18AGPUByte(u16 address)
         case 6:
             return ReadF18ARegister(address & 0x3F);
         case 7:
-            return (address & 1) ? (GetF18AStatusRegister(1) & 0x02 ? 1 : 0) :
-                (m_iRenderLine < m_screen_height ? (u8)m_iRenderLine : 0);
+            return (address & 1) ? (GetF18AStatusRegister(1) & 0x02 ? 1 : 0) : GetF18AScanline();
         case 8:
             return m_f18a_gpu.ReadDMARegister(address & 0x0F);
         case 10:
