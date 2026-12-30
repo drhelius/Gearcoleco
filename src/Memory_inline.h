@@ -200,6 +200,7 @@ inline u32 Memory::GetTracePhysicalAddress(u16 address, u8 bank)
             break;
         }
         case Cartridge::CartridgeOCM:
+        case Cartridge::CartridgePhoenixSGM:
         {
             physical_address = (u32)(0x2000 * bank) + (address & 0x1FFF);
             break;

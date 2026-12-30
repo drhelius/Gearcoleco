@@ -1,6 +1,6 @@
 display_name = "Coleco - ColecoVision / ADAM (Gearcoleco)"
 authors = "Ignacio Sanchez"
-supported_extensions = "col|cv|bin|rom|zip|ddp|dsk|m3u"
+supported_extensions = "col|cv|bin|rom|sgm|zip|ddp|dsk|m3u"
 corename = "Gearcoleco"
 manufacturer = "Coleco"
 categories = "Emulator"

@@ -342,7 +342,7 @@ bool GearcolecoCore::LoadROM(const char* szFilePath, Cartridge::ForceConfigurati
         return false;
 }
 
-bool GearcolecoCore::LoadROMFromBuffer(const u8* buffer, int size, Cartridge::ForceConfiguration* config, const char* path, bool softpatching)
+bool GearcolecoCore::LoadROMFromBuffer(const u8* buffer, int size, Cartridge::ForceConfiguration* config, const char* path, bool softpatching, const char* content_name)
 {
     Cartridge pending;
     Cartridge* cartridge = m_pCartridge;
@@ -356,10 +356,11 @@ bool GearcolecoCore::LoadROMFromBuffer(const u8* buffer, int size, Cartridge::Fo
     bool loaded;
 
     if (IsValidPointer(path))
-        loaded = cartridge->LoadFromBuffer(buffer, size, path, softpatching);
+        loaded = cartridge->LoadFromBuffer(buffer, size, path, softpatching, content_name);
     else
     {
         cartridge->Reset();
+        cartridge->SetContentName(content_name);
         loaded = cartridge->LoadFromBuffer(buffer, size);
     }
 

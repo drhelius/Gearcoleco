@@ -29,11 +29,14 @@ bool g_mcp_stdio_mode = false;
 
 static NSString* const GearcolecoEmulatorErrorDomain = @"me.ignaciosanchez.gearcoleco.emulator";
 
-static bool IsROMArchiveEntry(const char* filename)
+static bool IsROMArchiveEntry(const char* filename, bool phoenixSGM)
 {
     const char* extension = strrchr(filename, '.');
     if (!extension)
         return false;
+
+    if (phoenixSGM)
+        return strcasecmp(extension, ".sgm") == 0;
 
     return (strcasecmp(extension, ".col") == 0) ||
            (strcasecmp(extension, ".cv") == 0) ||
@@ -53,16 +56,16 @@ static NSString* ROMCRCInArchive(NSURL* url)
 
     NSString* result = nil;
     mz_uint fileCount = mz_zip_reader_get_num_files(&archive);
-    for (mz_uint index = 0; index < fileCount; index++)
+    for (mz_uint index = 0; index < (fileCount * 2); index++)
     {
         mz_zip_archive_file_stat fileStat;
-        if (!mz_zip_reader_file_stat(&archive, index, &fileStat))
+        if (!mz_zip_reader_file_stat(&archive, index % fileCount, &fileStat))
             break;
-        if (!IsROMArchiveEntry(fileStat.m_filename))
+        if (!IsROMArchiveEntry(fileStat.m_filename, index >= fileCount))
             continue;
 
         size_t size = 0;
-        void* data = mz_zip_reader_extract_to_heap(&archive, index, &size, 0);
+        void* data = mz_zip_reader_extract_to_heap(&archive, index % fileCount, &size, 0);
         if (!data)
             break;
 
@@ -101,6 +104,8 @@ static Cartridge::CartridgeTypes MapperForOption(NSInteger option)
             return Cartridge::CartridgeActivisionCart;
         case 4:
             return Cartridge::CartridgeOCM;
+        case 5:
+            return Cartridge::CartridgePhoenixSGM;
         default:
             return Cartridge::CartridgeNotSupported;
     }

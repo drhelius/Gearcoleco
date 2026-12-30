@@ -168,6 +168,7 @@
     <ClInclude Include="..\..\src\Memory_inline.h" />
     <ClInclude Include="..\..\src\no_bios.h" />
     <ClInclude Include="..\..\src\OCMMapper.h" />
+    <ClInclude Include="..\..\src\PhoenixSGMMapper.h" />
     <ClInclude Include="..\..\src\opcodecb_names.h" />
     <ClInclude Include="..\..\src\opcodeddcb_names.h" />
     <ClInclude Include="..\..\src\opcodedd_names.h" />

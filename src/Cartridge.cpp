@@ -45,6 +45,7 @@ Cartridge::Cartridge()
     m_iROMBankCount = 0;
     m_bPAL = false;
     m_bF18ARequired = false;
+    m_phoenix_sgm = false;
     m_bSRAM = false;
     m_iCRC = 0;
     m_softpatch_applied = false;
@@ -78,6 +79,7 @@ void Cartridge::Reset()
     m_iROMBankCount = 0;
     m_bPAL = false;
     m_bF18ARequired = false;
+    m_phoenix_sgm = false;
     m_bSRAM = false;
     m_iCRC = 0;
     m_softpatch_applied = false;
@@ -101,6 +103,7 @@ void Cartridge::Swap(Cartridge& cartridge)
     std::swap(m_iROMBankCount, cartridge.m_iROMBankCount);
     std::swap(m_bPAL, cartridge.m_bPAL);
     std::swap(m_bF18ARequired, cartridge.m_bF18ARequired);
+    std::swap(m_phoenix_sgm, cartridge.m_phoenix_sgm);
     std::swap(m_iCRC, cartridge.m_iCRC);
     std::swap(m_bSRAM, cartridge.m_bSRAM);
     std::swap(m_pEEPROM, cartridge.m_pEEPROM);
@@ -182,6 +185,10 @@ void Cartridge::ForceConfig(Cartridge::ForceConfiguration config)
             m_Type = config.type;
             Log("Forcing Mapper: OCM");
             break;
+        case Cartridge::CartridgePhoenixSGM:
+            m_Type = config.type;
+            Log("Forcing Mapper: Phoenix SGM");
+            break;
         default:
             break;
     }
@@ -232,10 +239,13 @@ bool Cartridge::LoadFromZipFile(const u8* buffer, int size, bool softpatching)
         return false;
     }
 
-    for (unsigned int i = 0; i < mz_zip_reader_get_num_files(&zip_archive); i++)
+    unsigned int num_files = mz_zip_reader_get_num_files(&zip_archive);
+
+    for (unsigned int i = 0; i < (num_files * 2); i++)
     {
+        bool phoenix_sgm = i >= num_files;
         mz_zip_archive_file_stat file_stat;
-        if (!mz_zip_reader_file_stat(&zip_archive, i, &file_stat))
+        if (!mz_zip_reader_file_stat(&zip_archive, i % num_files, &file_stat))
         {
             Log("mz_zip_reader_file_stat() failed!");
             mz_zip_reader_end(&zip_archive);
@@ -248,7 +258,8 @@ bool Cartridge::LoadFromZipFile(const u8* buffer, int size, bool softpatching)
         transform(fn.begin(), fn.end(), fn.begin(), (int(*)(int)) tolower);
         string extension = fn.substr(fn.find_last_of(".") + 1);
 
-        if ((extension == "col") || (extension == "cv") || (extension == "rom") || (extension == "bin"))
+        if (phoenix_sgm ? (extension == "sgm") :
+            ((extension == "col") || (extension == "cv") || (extension == "rom") || (extension == "bin")))
         {
             void *p;
             size_t uncomp_size;
@@ -260,6 +271,8 @@ bool Cartridge::LoadFromZipFile(const u8* buffer, int size, bool softpatching)
                 mz_zip_reader_end(&zip_archive);
                 return false;
             }
+
+            SetContentName(file_stat.m_filename);
 
             bool ok = LoadFromBufferWithSoftpatch((const u8*) p, (int)uncomp_size, softpatching);
 
@@ -300,6 +313,21 @@ void Cartridge::SetFilePath(const char* path)
     else
         directory = ".";
     strncpy_fit(m_szFileDirectory, directory.c_str(), sizeof(m_szFileDirectory));
+
+    SetContentName(path);
+}
+
+void Cartridge::SetContentName(const char* name)
+{
+    m_phoenix_sgm = false;
+
+    if (!IsValidPointer(name))
+        return;
+
+    std::string extension(name);
+    extension = extension.substr(extension.find_last_of(".") + 1);
+    std::transform(extension.begin(), extension.end(), extension.begin(), (int(*)(int)) tolower);
+    m_phoenix_sgm = (extension == "sgm");
 }
 
 bool Cartridge::LoadFromFile(const char* path, bool softpatching)
@@ -423,13 +451,15 @@ bool Cartridge::IsValidROMBuffer(const u8* buffer, int size)
 }
 
 bool Cartridge::LoadFromBuffer(const u8* buffer, int size, const char* path,
-    bool softpatching)
+    bool softpatching, const char* content_name)
 {
     if (!IsValidPointer(buffer) || !IsValidPointer(path))
         return false;
 
     Reset();
     SetFilePath(path);
+    if (IsValidPointer(content_name))
+        SetContentName(content_name);
     m_bReady = LoadFromBufferWithSoftpatch(buffer, size, softpatching);
 
     if (!m_bReady && m_softpatch_applied)
@@ -437,6 +467,8 @@ bool Cartridge::LoadFromBuffer(const u8* buffer, int size, const char* path,
         Error("Media rejected after applying IPS patch %s. Loading unpatched media.", m_softpatch_path);
         Reset();
         SetFilePath(path);
+        if (IsValidPointer(content_name))
+            SetContentName(content_name);
         m_bReady = LoadFromBufferWithSoftpatch(buffer, size, false);
     }
 
@@ -570,6 +602,12 @@ bool Cartridge::GatherMetadata(u32 crc)
         Log("ROM is NOT Valid. No header found.");
     }
 
+    if (IsPhoenixSGMImage())
+    {
+        m_Type = Cartridge::CartridgePhoenixSGM;
+        Log("Cartridge is Phoenix SGM. ROM size: %d bytes.", m_iROMSize);
+    }
+
     GetInfoFromDB(crc);
 
     switch (m_Type)
@@ -586,6 +624,9 @@ bool Cartridge::GatherMetadata(u32 crc)
         case Cartridge::CartridgeOCM:
             Log("OCM mapper found");
             break;
+        case Cartridge::CartridgePhoenixSGM:
+            Log("Phoenix SGM mapper found");
+            break;
         case Cartridge::CartridgeNotSupported:
             Log("Cartridge not supported!!");
             break;
@@ -595,6 +636,15 @@ bool Cartridge::GatherMetadata(u32 crc)
     }
 
     return (m_Type != CartridgeNotSupported);
+}
+
+bool Cartridge::IsPhoenixSGMImage() const
+{
+    if (!m_phoenix_sgm || (m_iROMSize > 0x200000) || ((m_iROMSize & (m_iROMSize - 1)) != 0))
+        return false;
+
+    u16 header = m_pROM[1] | (m_pROM[0] << 8);
+    return (header == 0xAA55) || (header == 0x55AA);
 }
 
 void Cartridge::GetInfoFromDB(u32 crc)

@@ -480,7 +480,7 @@ void retro_get_system_info(struct retro_system_info *info)
     info->library_name     = GEARCOLECO_TITLE;
     info->library_version  = GEARCOLECO_VERSION;
     info->need_fullpath    = false;
-    info->valid_extensions = "col|cv|bin|rom|zip|ddp|dsk|m3u";
+    info->valid_extensions = "col|cv|bin|rom|sgm|zip|ddp|dsk|m3u";
 }
 
 static retro_video_refresh_t video_cb;
@@ -550,7 +550,7 @@ void retro_set_environment(retro_environment_t cb)
     register_disk_control(true, true);
 
     static const struct retro_subsystem_rom_info adam_roms[] = {
-        { "ADAM cartridge", "col|cv|bin|rom", false, false, false, NULL, 0 },
+        { "ADAM cartridge", "col|cv|bin|rom|sgm", false, false, false, NULL, 0 },
         { "Disk 1", "dsk|zip|m3u", false, false, false, NULL, 0 },
         { "Disk 2", "dsk|zip|m3u", false, false, false, NULL, 0 },
         { "Data Pack 1", "ddp|zip|m3u", false, false, false, NULL, 0 },
@@ -2380,6 +2380,8 @@ static void check_variables(void)
             config.type = Cartridge::CartridgeActivisionCart;
         else if (strcmp(var.value, "OCM") == 0)
             config.type = Cartridge::CartridgeOCM;
+        else if (strcmp(var.value, "Phoenix SGM") == 0)
+            config.type = Cartridge::CartridgePhoenixSGM;
         else
             config.type = Cartridge::CartridgeNotSupported;
     }
@@ -2540,7 +2542,7 @@ static bool load_rom(const struct retro_game_info* info)
         return false;
 
     if (IsValidPointer(info->data) && (info->size > 0))
-        return core->LoadROMFromBuffer(reinterpret_cast<const u8*>(info->data), info->size, &config);
+        return core->LoadROMFromBuffer(reinterpret_cast<const u8*>(info->data), info->size, &config, NULL, false, info->path);
 
     if (!info->path || !info->path[0])
         return false;
@@ -2581,7 +2583,7 @@ static bool load_rom(const struct retro_game_info* info)
     bool loaded = complete_read && closed;
 
     if (loaded)
-        loaded = core->LoadROMFromBuffer(buffer, (int)size, &config);
+        loaded = core->LoadROMFromBuffer(buffer, (int)size, &config, NULL, false, info->path);
 
     SafeDeleteArray(buffer);
     return loaded;

@@ -28,6 +28,7 @@
 #include "MegaCartMapper.h"
 #include "ActivisionMapper.h"
 #include "OCMMapper.h"
+#include "PhoenixSGMMapper.h"
 #include "random.h"
 
 #include "Memory.h"
@@ -195,6 +196,9 @@ void Memory::SetupMapper()
             break;
         case Cartridge::CartridgeOCM:
             m_pMapper = new OCMMapper(m_pCartridge, this);
+            break;
+        case Cartridge::CartridgePhoenixSGM:
+            m_pMapper = new PhoenixSGMMapper(m_pCartridge);
             break;
         default:
             m_pStandardMapper = new StandardMapper(m_pCartridge);
@@ -488,6 +492,7 @@ GC_Disassembler_Record* Memory::GetOrCreateDisassemblerRecord(u16 address)
                     break;
                 }
                 case Cartridge::CartridgeOCM:
+                case Cartridge::CartridgePhoenixSGM:
                 {
                     if (address < 0xA000)
                     {
@@ -634,6 +639,7 @@ GC_Disassembler_Record* Memory::GetDisassemblerRecord(u16 address)
                     break;
                 }
                 case Cartridge::CartridgeOCM:
+                case Cartridge::CartridgePhoenixSGM:
                 {
                     if (address < 0xA000)
                         offset = (address - 0x8000) + (m_pMapper->GetBankReg(3) * 0x2000);
@@ -754,6 +760,7 @@ u32 Memory::GetCartridgeROMOffset(u16 address)
                 return (u32)((address & 0x3FFF) + GetRomBankAddress());
         }
         case Cartridge::CartridgeOCM:
+        case Cartridge::CartridgePhoenixSGM:
         {
             if (address < 0xA000)
                 return (u32)((address - 0x8000) + (m_pMapper->GetBankReg(3) * 0x2000));
@@ -797,6 +804,7 @@ u8 Memory::GetBank(u16 address)
                 return GetRomBank();
         }
         case Cartridge::CartridgeOCM:
+        case Cartridge::CartridgePhoenixSGM:
         {
             if (address < 0xA000)
                 return (u8)m_pMapper->GetBankReg(3);

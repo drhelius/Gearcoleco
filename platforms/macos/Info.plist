@@ -54,6 +54,7 @@
                 <array>
                     <string>col</string>
                     <string>cv</string>
+                    <string>sgm</string>
                 </array>
                 <key>public.mime-type</key>
                 <string>application/x-colecovision-rom</string>

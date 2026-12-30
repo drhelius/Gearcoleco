@@ -33,7 +33,8 @@ public:
         CartridgeMegaCart,
         CartridgeActivisionCart,
         CartridgeOCM,
-        CartridgeNotSupported
+        CartridgeNotSupported,
+        CartridgePhoenixSGM
     };
 
     enum CartridgeRegions
@@ -91,7 +92,8 @@ public:
     }
     bool LoadFromFile(const char* path, bool softpatching = false);
     bool LoadFromBuffer(const u8* buffer, int size);
-    bool LoadFromBuffer(const u8* buffer, int size, const char* path, bool softpatching);
+    bool LoadFromBuffer(const u8* buffer, int size, const char* path, bool softpatching, const char* content_name = NULL);
+    void SetContentName(const char* name);
     bool IsSoftpatchApplied() const;
     const char* GetSoftpatchPath() const;
     static bool IsValidROMBuffer(const u8* buffer, int size);
@@ -100,6 +102,7 @@ private:
     bool GatherMetadata(u32 crc);
     void GetInfoFromDB(u32 crc);
     void SetFilePath(const char* path);
+    bool IsPhoenixSGMImage() const;
     bool LoadFromZipFile(const u8* buffer, int size, bool softpatching);
     bool LoadFromBufferWithSoftpatch(const u8* buffer, int size, bool softpatching);
 
@@ -117,6 +120,7 @@ private:
     int m_iROMBankCount;
     bool m_bPAL;
     bool m_bF18ARequired;
+    bool m_phoenix_sgm;
     u32 m_iCRC;
     bool m_bSRAM;
     u8* m_pEEPROM;

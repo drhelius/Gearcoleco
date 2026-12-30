@@ -377,6 +377,7 @@ static bool classify_zip(const char* path, const u8* data, size_t size, GC_Machi
     size_t cartridge_size = 0;
     char cartridge_name[512] = "";
     int cartridge_count = 0;
+    bool cartridge_phoenix_sgm = false;
     u8* adam_data = NULL;
     size_t adam_size = 0;
     char adam_name[512] = "";
@@ -408,7 +409,8 @@ static bool classify_zip(const char* path, const u8* data, size_t size, GC_Machi
         bool cartridge = ends_with_no_case(file_stat.m_filename, ".col") ||
             ends_with_no_case(file_stat.m_filename, ".cv") ||
             ends_with_no_case(file_stat.m_filename, ".rom") ||
-            ends_with_no_case(file_stat.m_filename, ".bin");
+            ends_with_no_case(file_stat.m_filename, ".bin") ||
+            ends_with_no_case(file_stat.m_filename, ".sgm");
 
         GC_AdamMediaType media_type = media_type_from_path(file_stat.m_filename);
 
@@ -439,6 +441,21 @@ static bool classify_zip(const char* path, const u8* data, size_t size, GC_Machi
 
         if (cartridge && valid_cartridge(extracted, extracted_size))
         {
+            bool phoenix_sgm = ends_with_no_case(file_stat.m_filename, ".sgm");
+
+            if (IsValidPointer(cartridge_data) && (phoenix_sgm != cartridge_phoenix_sgm))
+            {
+                if (phoenix_sgm)
+                {
+                    SafeDeleteArray(extracted);
+                    continue;
+                }
+
+                SafeDeleteArray(cartridge_data);
+                cartridge_count = 0;
+            }
+
+            cartridge_phoenix_sgm = phoenix_sgm;
             cartridge_count++;
             append_zip_candidate(&candidates, "cartridge", name.c_str());
             if (!IsValidPointer(cartridge_data))
@@ -1051,7 +1068,7 @@ bool emu_adam_load_content(const EmuDesktopContent* content, const char* request
     if (!emu_adam_load_firmware())
         return false;
 
-    if (!core->LoadROMFromBuffer(content->data, (int)content->size, config, content->source_path, softpatching))
+    if (!core->LoadROMFromBuffer(content->data, (int)content->size, config, content->source_path, softpatching, content->entry_name))
     {
         Error("Invalid ADAM cartridge: %s", requested_path);
         return false;

@@ -121,6 +121,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
             { "MegaCart",   NULL },
             { "Activision", NULL },
             { "OCM",        NULL },
+            { "Phoenix SGM", NULL },
             { NULL, NULL },
         },
         "Auto"

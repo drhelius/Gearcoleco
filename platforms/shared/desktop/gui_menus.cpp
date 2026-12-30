@@ -681,7 +681,7 @@ static void menu_emulator(void)
         if (ImGui::BeginMenu("Mapper"))
         {
             ImGui::PushItemWidth(160.0f);
-            ImGui::Combo("##emu_mapper", &config_emulator.mapper, "Auto\0Standard\0MegaCart\0Activision\0OCM\0\0");
+            ImGui::Combo("##emu_mapper", &config_emulator.mapper, "Auto\0Standard\0MegaCart\0Activision\0OCM\0Phoenix SGM\0\0");
             ImGui::PopItemWidth();
             ImGui::EndMenu();
         }

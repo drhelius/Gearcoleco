@@ -4,5 +4,6 @@
         <comment>ColecoVision ROM</comment>
         <glob pattern="*.col"/>
         <glob pattern="*.cv"/>
+        <glob pattern="*.sgm"/>
     </mime-type>
 </mime-info>

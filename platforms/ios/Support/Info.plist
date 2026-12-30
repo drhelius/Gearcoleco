@@ -127,6 +127,7 @@
 					<string>cv</string>
 					<string>bin</string>
 					<string>rom</string>
+					<string>sgm</string>
 					<string>zip</string>
 				</array>
 			</dict>

@@ -876,7 +876,7 @@ json DebugAdapter::GetMediaInfo()
 
     Cartridge::CartridgeTypes type = cart->GetType();
     const char* type_names[] = {
-        "ColecoVision", "MegaCart", "Activision", "OCM", "Not Supported"
+        "ColecoVision", "MegaCart", "Activision", "OCM", "Not Supported", "Phoenix SGM"
     };
     int type_idx = (int)type;
     if (type_idx >= 0 && type_idx < (int)(sizeof(type_names) / sizeof(type_names[0])))

@@ -162,7 +162,7 @@ static const char* io_target_name(u8 target, bool write)
 
 static const char* mapper_name(u8 mapper)
 {
-    static const char* names[] = {"STANDARD", "MEGACART", "ACTIVISION", "OCM"};
+    static const char* names[] = {"STANDARD", "MEGACART", "ACTIVISION", "OCM", "UNKNOWN", "PHOENIX SGM"};
     return mapper < sizeof(names) / sizeof(names[0]) ? names[mapper] : "UNKNOWN";
 }
 
@@ -510,11 +510,12 @@ void trace_logger_format_entry(const GC_Trace_Entry& entry,
         {
             if (entry.mapper.event == TRACE_MAPPER_BANK)
             {
-                if (entry.mapper.mapper == 3 && entry.mapper.state < 4)
+                if ((entry.mapper.mapper == Cartridge::CartridgeOCM ||
+                    entry.mapper.mapper == Cartridge::CartridgePhoenixSGM) && entry.mapper.state < 4)
                 {
-                    snprintf(text, sizeof(text), "[MAP] OCM BANK Slot:%u Addr:$%04X Raw:$%02X "
+                    snprintf(text, sizeof(text), "[MAP] %s BANK Slot:%u Addr:$%04X Raw:$%02X "
                              "Bank:$%02X->$%02X Map:$%02X/$%02X/$%02X/$%02X",
-                             entry.mapper.state, entry.mapper.address, entry.mapper.value,
+                             mapper_name(entry.mapper.mapper), entry.mapper.state, entry.mapper.address, entry.mapper.value,
                              entry.mapper.auxiliary, entry.mapper.banks[entry.mapper.state],
                              entry.mapper.banks[0], entry.mapper.banks[1],
                              entry.mapper.banks[2], entry.mapper.banks[3]);

@@ -277,7 +277,7 @@ void gui_file_dialog_open_rom(bool adam_cartridge)
     if (!begin_dialog())
         return;
 
-    SDL_DialogFileFilter filters[] = { { "Cartridge ROMs", "col;cv;rom;bin;zip" } };
+    SDL_DialogFileFilter filters[] = { { "Cartridge ROMs", "col;cv;rom;bin;sgm;zip" } };
     show_open_file_dialog(adam_cartridge ? FileDialog_OpenAdamCartridge : FileDialog_OpenROM, filters, 1);
 }
 

@@ -1001,7 +1001,7 @@ json McpServer::BuildToolList()
     tools.push_back({
         {"name", "load_media"},
         {"title", "Load Media"},
-        {"description", "Load cartridge or ADAM media (.col .cv .rom .bin .zip .ddp .dsk .m3u); reset the machine and auto-load symbols where applicable."},
+        {"description", "Load cartridge or ADAM media (.col .cv .rom .bin .sgm .zip .ddp .dsk .m3u); reset the machine and auto-load symbols where applicable."},
         {"annotations", {{"readOnlyHint", false}, {"destructiveHint", true}, {"idempotentHint", false}, {"openWorldHint", true}}},
         {"inputSchema", {
             {"type", "object"},

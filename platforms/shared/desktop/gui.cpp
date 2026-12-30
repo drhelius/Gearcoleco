@@ -1214,6 +1214,8 @@ static Cartridge::CartridgeTypes get_mapper(int index)
             return Cartridge::CartridgeActivisionCart;
         case 4:
             return Cartridge::CartridgeOCM;
+        case 5:
+            return Cartridge::CartridgePhoenixSGM;
         default:
             return Cartridge::CartridgeNotSupported;
     }

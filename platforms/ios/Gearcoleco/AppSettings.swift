@@ -20,6 +20,7 @@ enum GearcolecoMapperOption: Int, CaseIterable {
     case megaCart
     case activision
     case ocm
+    case phoenixSGM
 
     var title: String {
         switch self {
@@ -28,6 +29,7 @@ enum GearcolecoMapperOption: Int, CaseIterable {
         case .megaCart: return "MegaCart"
         case .activision: return "Activision"
         case .ocm: return "OCM"
+        case .phoenixSGM: return "Phoenix SGM"
         }
     }
 }

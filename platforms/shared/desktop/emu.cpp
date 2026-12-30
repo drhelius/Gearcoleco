@@ -240,7 +240,7 @@ static void load_media_thread_func(void)
     }
     else
     {
-        loading_result = gearcoleco->LoadROMFromBuffer(content.data, (int)content.size, &loading_config, content.source_path, loading_softpatching);
+        loading_result = gearcoleco->LoadROMFromBuffer(content.data, (int)content.size, &loading_config, content.source_path, loading_softpatching, content.entry_name);
 
         if (loading_result)
         {
@@ -1826,6 +1826,8 @@ static const char* get_mapper(Cartridge::CartridgeTypes type)
         return "Activision";
     case Cartridge::CartridgeOCM:
         return "OCM";
+    case Cartridge::CartridgePhoenixSGM:
+        return "Phoenix SGM";
     case Cartridge::CartridgeNotSupported:
         return "Not Supported";
     default:
