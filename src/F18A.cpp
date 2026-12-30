@@ -391,6 +391,8 @@ bool F18A::Tick(unsigned int clockCycles)
     {
         m_LineEvents.render = true;
         ScanLine(m_iRenderLine);
+        if (m_iRenderLine < m_screen_height)
+            LatchF18ALinePalette(m_iRenderLine);
     }
 
     ///// END OF LINE /////
@@ -837,6 +839,12 @@ void F18A::Render32bit(u16* srcFrameBuffer, u8* dstFrameBuffer, GC_Color_Format 
     int buffer_size = size * 4;
     bool bgr = (pixelFormat == GC_PIXEL_BGRA8888);
 
+    if (srcFrameBuffer == m_pFrameBuffer)
+    {
+        RenderFrame32bit(dstFrameBuffer, bgr, size);
+        return;
+    }
+
     overscan = false;
 
     if (overscan && (m_Overscan != OverscanDisabled))
@@ -911,6 +919,12 @@ void F18A::Render16bit(u16* srcFrameBuffer, u8* dstFrameBuffer, GC_Color_Format 
     bool green_6bit = (pixelFormat == GC_PIXEL_RGB565) || (pixelFormat == GC_PIXEL_BGR565);
     const u16* pal;
 
+    if (srcFrameBuffer == m_pFrameBuffer)
+    {
+        RenderFrame16bit(dstFrameBuffer, bgr, green_6bit, size);
+        return;
+    }
+
     if (bgr)
         pal = green_6bit ? m_f18a_palette_565_bgr : m_f18a_palette_555_bgr;
     else
@@ -966,6 +980,66 @@ void F18A::Render16bit(u16* srcFrameBuffer, u8* dstFrameBuffer, GC_Color_Format 
             src_color = srcFrameBuffer[i++];
 
         *(u16*)(&dstFrameBuffer[j]) = pal[src_color];
+    }
+}
+
+void F18A::RenderFrame32bit(u8* dstFrameBuffer, bool bgr, int size)
+{
+    u8 colors[64][4];
+    int lines = MIN(size / m_screen_width, GC_VIDEO_MAX_HEIGHT);
+    const u16* src = m_pFrameBuffer;
+
+    for (int line = 0; line < lines; line++)
+    {
+        const u16* palette = m_f18a_line_palette[line];
+
+        if ((line == 0) || (memcmp(palette, m_f18a_line_palette[line - 1], sizeof(m_f18a_palette)) != 0))
+        {
+            for (int i = 0; i < 64; i++)
+            {
+                u8 red = k4bitTo8bit[(palette[i] >> 8) & 0x0F];
+                u8 blue = k4bitTo8bit[palette[i] & 0x0F];
+                colors[i][0] = bgr ? blue : red;
+                colors[i][1] = k4bitTo8bit[(palette[i] >> 4) & 0x0F];
+                colors[i][2] = bgr ? red : blue;
+                colors[i][3] = 0xFF;
+            }
+        }
+
+        for (int x = 0; x < m_screen_width; x++, dstFrameBuffer += 4)
+            memcpy(dstFrameBuffer, colors[*src++ & 0x3F], 4);
+    }
+}
+
+void F18A::RenderFrame16bit(u8* dstFrameBuffer, bool bgr, bool green_6bit, int size)
+{
+    u16 colors[64];
+    int lines = MIN(size / m_screen_width, GC_VIDEO_MAX_HEIGHT);
+    const u16* src = m_pFrameBuffer;
+    u16* dst = (u16*)dstFrameBuffer;
+
+    for (int line = 0; line < lines; line++)
+    {
+        const u16* palette = m_f18a_line_palette[line];
+
+        if ((line == 0) || (memcmp(palette, m_f18a_line_palette[line - 1], sizeof(m_f18a_palette)) != 0))
+        {
+            for (int i = 0; i < 64; i++)
+            {
+                u16 red = k4bitTo5bit[(palette[i] >> 8) & 0x0F];
+                u16 blue = k4bitTo5bit[palette[i] & 0x0F];
+                u16 high = bgr ? blue : red;
+                u16 low = bgr ? red : blue;
+
+                if (green_6bit)
+                    colors[i] = (high << 11) | (k4bitTo6bit[(palette[i] >> 4) & 0x0F] << 5) | low;
+                else
+                    colors[i] = (high << 10) | (k4bitTo5bit[(palette[i] >> 4) & 0x0F] << 5) | low;
+            }
+        }
+
+        for (int x = 0; x < m_screen_width; x++)
+            *dst++ = colors[*src++ & 0x3F];
     }
 }
 
@@ -1186,6 +1260,7 @@ void F18A::LoadState(std::istream& stream, u32 version)
 
     for (int i = 0; i < 64; i++)
         UpdateF18APalettePixel(i);
+    ResetF18ALinePalettes();
     m_f18a_mode_dirty = true;
     UpdateIRQLine();
 }

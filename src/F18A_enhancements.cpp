@@ -129,6 +129,19 @@ void F18A::ResetF18APalette()
         m_f18a_palette[i] = kF18APalette[i];
         UpdateF18APalettePixel(i);
     }
+
+    ResetF18ALinePalettes();
+}
+
+void F18A::ResetF18ALinePalettes()
+{
+    for (int i = 0; i < GC_VIDEO_MAX_HEIGHT; i++)
+        LatchF18ALinePalette(i);
+}
+
+void F18A::LatchF18ALinePalette(int line)
+{
+    memcpy(m_f18a_line_palette[line], m_f18a_palette, sizeof(m_f18a_palette));
 }
 
 void F18A::ResetF18AGPURAM()

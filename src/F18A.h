@@ -105,6 +105,8 @@ private:
     INLINE void TraceMissedVBlank();
     void LogMissedVBlank();
     void ScanLine(int line);
+    void RenderFrame32bit(u8* dstFrameBuffer, bool bgr, int size);
+    void RenderFrame16bit(u8* dstFrameBuffer, bool bgr, bool green_6bit, int size);
     void LatchSpriteAttributes();
     void RenderBackground(int line);
     void RenderSprites(int line);
@@ -113,6 +115,8 @@ private:
     void ResetF18ARegisters();
     void ResetF18APalette();
     void ResetF18AGPURAM();
+    void ResetF18ALinePalettes();
+    void LatchF18ALinePalette(int line);
     void UpdateF18APalettePixel(int index);
     void WriteF18APaletteData(u8 value);
     void WriteVDPRegister(u8 index, u8 value, bool from_gpu = false);
@@ -209,6 +213,7 @@ private:
     bool m_f18a_mode_dirty;
     F18AMode m_f18a_mode;
     u16 m_f18a_palette[64];
+    u16 m_f18a_line_palette[GC_VIDEO_MAX_HEIGHT][64];
     u8 m_f18a_gpu_ram[0x800];
     u64 m_f18a_gpu_clock_accumulator;
     u16 m_f18a_counter_nano;
