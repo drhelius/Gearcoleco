@@ -1422,9 +1422,6 @@ bool GearcolecoCore::LoadState(const u8* buffer, size_t size)
 
 bool GearcolecoCore::LoadStateTransactional(std::istream& stream)
 {
-    if (m_machine != GC_MACHINE_ADAM)
-        return LoadStateInternal(stream);
-
     size_t backup_size = 0;
     if (!SaveState((u8*)NULL, backup_size, false))
         return false;
@@ -1439,21 +1436,23 @@ bool GearcolecoCore::LoadStateTransactional(std::istream& stream)
     if (!SaveState(m_pStateBackup, backup_size, false))
         return false;
 
-    bool loaded = LoadStateInternal(stream);
-    if (!loaded)
+    bool modified = false;
+    bool loaded = LoadStateInternal(stream, modified);
+    if (!loaded && modified)
     {
 #if !defined(__LIBRETRO__)
-        EjectAllAdamMedia();
+        if (m_machine == GC_MACHINE_ADAM)
+            EjectAllAdamMedia();
 #endif
         memory_input_stream backup_stream(reinterpret_cast<const char*>(m_pStateBackup), backup_size);
-        if (!LoadStateInternal(backup_stream))
+        if (!LoadStateInternal(backup_stream, modified))
             Error("Unable to restore live state after failed load");
     }
 
     return loaded;
 }
 
-bool GearcolecoCore::LoadStateInternal(std::istream& stream)
+bool GearcolecoCore::LoadStateInternal(std::istream& stream, bool& modified)
 {
     if (IsReady())
     {
@@ -1581,23 +1580,21 @@ bool GearcolecoCore::LoadStateInternal(std::istream& stream)
                 }
             }
 
+            GC_VideoChip video_chip = GC_VIDEO_CHIP_TMS9918A;
+
             if (header.version >= 106)
             {
-                GC_VideoChip video_chip;
                 stream.read(reinterpret_cast<char*>(&video_chip), sizeof(video_chip));
 
-                if ((video_chip != GC_VIDEO_CHIP_TMS9918A) && (video_chip != GC_VIDEO_CHIP_F18A))
+                if (!stream.good() || ((video_chip != GC_VIDEO_CHIP_TMS9918A) && (video_chip != GC_VIDEO_CHIP_F18A)))
                 {
                     Error("Invalid video chip in save state");
                     return false;
                 }
+            }
 
-                SelectVideoChip(video_chip);
-            }
-            else
-            {
-                SelectVideoChip(GC_VIDEO_CHIP_TMS9918A);
-            }
+            modified = true;
+            SelectVideoChip(video_chip);
 
             if (m_machine == GC_MACHINE_ADAM)
             {
@@ -1671,6 +1668,7 @@ bool GearcolecoCore::LoadStateInternal(std::istream& stream)
             {
                 Log("Loading legacy state...");
 
+                modified = true;
                 SelectVideoChip(GC_VIDEO_CHIP_TMS9918A);
                 m_pMemory->LoadState(stream);
                 if (!stream.good())
@@ -1683,7 +1681,7 @@ bool GearcolecoCore::LoadStateInternal(std::istream& stream)
                 m_pVideo->LoadState(stream, GC_SAVESTATE_VERSION_V1);
                 m_pInput->LoadState(stream, GC_SAVESTATE_VERSION_V1);
 
-                return true;
+                return stream.good();
             }
         }
 

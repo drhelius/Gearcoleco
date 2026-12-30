@@ -131,7 +131,7 @@ private:
     void SelectVideoChipForCartridge();
     bool SaveState(std::ostream& stream, size_t& size, bool screenshot);
     bool LoadStateTransactional(std::istream& stream);
-    bool LoadStateInternal(std::istream& stream);
+    bool LoadStateInternal(std::istream& stream, bool& modified);
     std::string GetSaveStatePath(const char* path, int index);
     static void KeyMapCallback(void* core, GC_AdamKey key, bool pressed);
 
