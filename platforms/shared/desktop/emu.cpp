@@ -619,7 +619,10 @@ void emu_update(void)
         }
 
         if (breakpoint_hit)
+        {
             emu_debug_command = Debug_Command_None;
+            emu_debug_step_frames_pending = 0;
+        }
 
         if (executed && emu_debug_command == Debug_Command_StepFrame && emu_debug_step_frames_pending > 0)
         {
@@ -1136,6 +1139,7 @@ GearcolecoCore* emu_get_core(void)
 
 void emu_debug_step_over(void)
 {
+    emu_debug_step_frames_pending = 0;
     Processor* processor = emu_get_core()->GetProcessor();
     Processor::ProcessorState* proc_state = processor->GetState();
     Memory* memory = emu_get_core()->GetMemory();
@@ -1164,6 +1168,7 @@ void emu_debug_step_into(void)
 
 void emu_debug_step_out(void)
 {
+    emu_debug_step_frames_pending = 0;
     Processor* processor = emu_get_core()->GetProcessor();
     std::stack<Processor::GC_CallStackEntry>* call_stack = processor->GetDisassemblerCallStack();
 
@@ -1201,9 +1206,9 @@ void emu_debug_step_frames(int frames)
 void emu_debug_break(void)
 {
     gearcoleco->Pause(false);
+    emu_debug_step_frames_pending = 0;
     if (emu_debug_command == Debug_Command_Continue || emu_debug_command == Debug_Command_StepFrame)
     {
-        emu_debug_step_frames_pending = 0;
         emu_debug_command = Debug_Command_Step;
     }
 }
@@ -1211,6 +1216,7 @@ void emu_debug_break(void)
 void emu_debug_continue(void)
 {
     gearcoleco->Pause(false);
+    emu_debug_step_frames_pending = 0;
     emu_debug_halt_step_frames_pending = 0;
     emu_debug_command = Debug_Command_Continue;
 }
@@ -1928,6 +1934,7 @@ static void destroy_debug(void)
 
 static void debug_step_instruction(void)
 {
+    emu_debug_step_frames_pending = 0;
     Processor* processor = emu_get_core()->GetProcessor();
     u16 pc = processor->GetState()->PC->GetValue();
 
