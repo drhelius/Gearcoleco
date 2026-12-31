@@ -456,6 +456,15 @@ void gui_debug_window_f18a_sprites(void)
         int size = emu_debug_f18a_sprite_sizes[s];
         float image_size = size * 4.0f;
         float uv = (float)size / 16.0f;
+        ImVec2 position_max = ImVec2(position.x + image_size, position.y + image_size);
+
+        if (ImGui::IsRectVisible(position, position_max))
+        {
+            float checker_uv = (float)size / (EMU_DEBUG_CHECKER_SIZE(size) * 2.0f);
+            ImGui::GetWindowDrawList()->AddImage((ImTextureID)(intptr_t)ogl_renderer_emu_debug_checkerboard, position, position_max,
+                ImVec2(0.0f, 0.0f), ImVec2(checker_uv, checker_uv));
+        }
+
         ImGui::Image((ImTextureID)(intptr_t)ogl_renderer_emu_debug_f18a_sprites[s],
             ImVec2(image_size, image_size), ImVec2(0, 0), ImVec2(uv, uv));
         draw_context_menu_sprites(s);
@@ -815,6 +824,9 @@ static void draw_context_menu_sprites(int index)
             gui_file_dialog_save_sprite(index);
         if (ImGui::Selectable("Save All Sprites To Folder..."))
             gui_file_dialog_save_all_sprites();
+
+        ImGui::Separator();
+        ImGui::Checkbox("Include Checkerboard in PNG", &config_debug.sprite_png_checkerboard);
 
         ImGui::EndPopup();
     }

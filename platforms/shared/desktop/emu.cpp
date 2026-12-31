@@ -110,6 +110,8 @@ static void update_debug_sprite_buffers(void);
 static void update_debug_f18a_nametable_buffer(void);
 static void update_debug_f18a_pattern_buffer(void);
 static void update_debug_f18a_sprite_buffers(void);
+static void render_debug_sprite(u16* source, u8* destination);
+static void draw_sprite_checkerboard(const u8* source, u8* destination, int width, int height, int cell_size);
 static void debug_step_instruction(void);
 static void get_video_recording_size(const GC_RuntimeInfo& runtime, int* width, int* height);
 static void reset_rewind_timing(void);
@@ -1353,7 +1355,7 @@ bool emu_save_screenshot(const char* file_path)
     return true;
 }
 
-bool emu_save_sprite(const char* file_path, int index)
+bool emu_save_sprite(const char* file_path, int index, bool checkerboard)
 {
     if (!gearcoleco->IsReady())
         return false;
@@ -1365,15 +1367,23 @@ bool emu_save_sprite(const char* file_path, int index)
     {
         update_debug_f18a_sprite_buffers();
         sprite_size = emu_debug_f18a_sprite_sizes[index];
-        video->Render32bit(debug_f18a_sprite_buffers[index], emu_debug_f18a_sprite_buffers[index], GC_PIXEL_RGBA8888, 16 * 16);
+        render_debug_sprite(debug_f18a_sprite_buffers[index], emu_debug_f18a_sprite_buffers[index]);
         buffer = emu_debug_f18a_sprite_buffers[index];
     }
     else
     {
         update_debug_sprite_buffers();
         sprite_size = IsSetBit(video->GetRegisters()[1], 1) ? 16 : 8;
-        video->Render32bit(debug_sprite_buffers[index], emu_debug_sprite_buffers[index], GC_PIXEL_RGBA8888, 16 * 16);
+        render_debug_sprite(debug_sprite_buffers[index], emu_debug_sprite_buffers[index]);
         buffer = emu_debug_sprite_buffers[index];
+    }
+
+    u8 checker_buffer[16 * 16 * 4];
+
+    if (checkerboard)
+    {
+        draw_sprite_checkerboard(buffer, checker_buffer, 16, 16, EMU_DEBUG_CHECKER_SIZE(sprite_size));
+        buffer = checker_buffer;
     }
 
     if (!stbi_write_png(file_path, sprite_size, sprite_size, 4, buffer, 16 * 4))
@@ -1459,7 +1469,7 @@ int emu_get_screenshot_png(unsigned char** out_buffer)
     return len;
 }
 
-int emu_get_sprite_png(int sprite_index, unsigned char** out_buffer)
+int emu_get_sprite_png(int sprite_index, bool checkerboard, unsigned char** out_buffer)
 {
     if (!gearcoleco->IsReady())
         return 0;
@@ -1474,21 +1484,27 @@ int emu_get_sprite_png(int sprite_index, unsigned char** out_buffer)
     {
         update_debug_f18a_sprite_buffers();
         sprite_size = emu_debug_f18a_sprite_sizes[sprite_index];
-        video->Render32bit(debug_f18a_sprite_buffers[sprite_index],
-            emu_debug_f18a_sprite_buffers[sprite_index], GC_PIXEL_RGBA8888, 16 * 16);
+        render_debug_sprite(debug_f18a_sprite_buffers[sprite_index], emu_debug_f18a_sprite_buffers[sprite_index]);
         buffer = emu_debug_f18a_sprite_buffers[sprite_index];
     }
     else
     {
         update_debug_sprite_buffers();
         sprite_size = IsSetBit(video->GetRegisters()[1], 1) ? 16 : 8;
-        video->Render32bit(debug_sprite_buffers[sprite_index],
-            emu_debug_sprite_buffers[sprite_index], GC_PIXEL_RGBA8888, 16 * 16);
+        render_debug_sprite(debug_sprite_buffers[sprite_index], emu_debug_sprite_buffers[sprite_index]);
         buffer = emu_debug_sprite_buffers[sprite_index];
     }
 
     if (!buffer)
         return 0;
+
+    u8 checker_buffer[16 * 16 * 4];
+
+    if (checkerboard)
+    {
+        draw_sprite_checkerboard(buffer, checker_buffer, 16, 16, EMU_DEBUG_CHECKER_SIZE(sprite_size));
+        buffer = checker_buffer;
+    }
 
     int len = 0;
     *out_buffer = stbi_write_png_to_mem(buffer, 16 * 4, sprite_size, sprite_size, 4, &len);
@@ -1946,10 +1962,7 @@ static void update_debug(void)
         {
             update_debug_f18a_sprite_buffers();
             for (int s = 0; s < GC_MAX_SPRITES; s++)
-            {
-                video->Render32bit(debug_f18a_sprite_buffers[s],
-                    emu_debug_f18a_sprite_buffers[s], GC_PIXEL_RGBA8888, 16 * 16);
-            }
+                render_debug_sprite(debug_f18a_sprite_buffers[s], emu_debug_f18a_sprite_buffers[s]);
         }
     }
     else
@@ -1970,10 +1983,7 @@ static void update_debug(void)
         {
             update_debug_sprite_buffers();
             for (int s = 0; s < GC_MAX_SPRITES; s++)
-            {
-                video->Render32bit(debug_sprite_buffers[s], emu_debug_sprite_buffers[s],
-                    GC_PIXEL_RGBA8888, 16 * 16);
-            }
+                render_debug_sprite(debug_sprite_buffers[s], emu_debug_sprite_buffers[s]);
         }
     }
 }
@@ -2371,6 +2381,38 @@ static void update_debug_f18a_sprite_buffers(void)
     for (int s = 0; s < GC_MAX_SPRITES; s++)
     {
         emu_debug_f18a_sprite_sizes[s] = video->RenderDebugSprite(debug_f18a_sprite_buffers[s], s);
+    }
+}
+
+static void render_debug_sprite(u16* source, u8* destination)
+{
+    gearcoleco->GetVideo()->Render32bit(source, destination, GC_PIXEL_RGBA8888, 16 * 16);
+
+    for (int i = 0; i < (16 * 16); i++)
+    {
+        if (source[i] == 0)
+            memset(destination + (i << 2), 0, 4);
+    }
+}
+
+static void draw_sprite_checkerboard(const u8* source, u8* destination, int width, int height, int cell_size)
+{
+    for (int y = 0; y < height; y++)
+    {
+        for (int x = 0; x < width; x++)
+        {
+            int index = ((y * width) + x) << 2;
+
+            if (source[index + 3] != 0)
+            {
+                memcpy(destination + index, source + index, 4);
+                continue;
+            }
+
+            bool dark = (((x / cell_size) + (y / cell_size)) & 1) != 0;
+            memset(destination + index, dark ? EMU_DEBUG_CHECKER_DARK : EMU_DEBUG_CHECKER_LIGHT, 3);
+            destination[index + 3] = 255;
+        }
     }
 }
 

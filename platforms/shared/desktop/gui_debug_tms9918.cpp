@@ -441,6 +441,15 @@ void gui_debug_window_tms9918a_sprites(void)
     {
         spr_pos[s] = ImGui::GetCursorScreenPos();
 
+        ImVec2 p_max = ImVec2(spr_pos[s].x + spr_width, spr_pos[s].y + spr_height);
+
+        if (ImGui::IsRectVisible(spr_pos[s], p_max))
+        {
+            float checker_scale = scale * EMU_DEBUG_CHECKER_SIZE(spr_width / scale) * 2.0f;
+            ImGui::GetWindowDrawList()->AddImage((ImTextureID)(intptr_t)ogl_renderer_emu_debug_checkerboard, spr_pos[s], p_max,
+                ImVec2(0.0f, 0.0f), ImVec2(spr_width / checker_scale, spr_height / checker_scale));
+        }
+
         ImGui::Image((ImTextureID)(intptr_t)ogl_renderer_emu_debug_vram_sprites[s], ImVec2(spr_width, spr_height), ImVec2(0.0f, 0.0f), ImVec2((1.0f / 16.0f) * (spr_width / scale), (1.0f / 16.0f) * (spr_height / scale)));
 
         draw_context_menu_sprites(s);
@@ -781,6 +790,9 @@ static void draw_context_menu_sprites(int index)
             gui_file_dialog_save_sprite(index);
         if (ImGui::Selectable("Save All Sprites To Folder..."))
             gui_file_dialog_save_all_sprites();
+
+        ImGui::Separator();
+        ImGui::Checkbox("Include Checkerboard in PNG", &config_debug.sprite_png_checkerboard);
 
         ImGui::EndPopup();
     }

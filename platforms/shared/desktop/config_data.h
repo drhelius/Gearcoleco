@@ -372,6 +372,7 @@ struct config_Debug
     int font_type;
     int font_size;
     int scale;
+    bool sprite_png_checkerboard;
     int overscan;
     bool multi_viewport;
     bool single_instance;

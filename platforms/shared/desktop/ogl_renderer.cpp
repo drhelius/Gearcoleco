@@ -171,6 +171,7 @@ void ogl_renderer_destroy(void)
     glDeleteTextures(1, &ogl_renderer_emu_debug_f18a_nametable);
     glDeleteTextures(GC_MAX_SPRITES, ogl_renderer_emu_debug_f18a_sprites);
     glDeleteTextures(1, &ogl_renderer_emu_debug_f18a_patterns);
+    glDeleteTextures(1, &ogl_renderer_emu_debug_checkerboard);
     glDeleteTextures(1, &ogl_renderer_emu_savestates);
 
     if (quad_shader_program)
@@ -434,6 +435,14 @@ static void init_ogl_debug(void)
 
     create_texture_2d(&ogl_renderer_emu_debug_f18a_patterns, 256, 256, GL_RGBA8,
         GL_RGBA, GL_UNSIGNED_BYTE, (GLvoid*)emu_debug_f18a_pattern_buffer, false);
+
+    const u8 l = EMU_DEBUG_CHECKER_LIGHT;
+    const u8 d = EMU_DEBUG_CHECKER_DARK;
+    const u8 checkerboard[2 * 2 * 4] = { l, l, l, 255, d, d, d, 255, d, d, d, 255, l, l, l, 255 };
+
+    create_texture_2d(&ogl_renderer_emu_debug_checkerboard, 2, 2, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, (GLvoid*)checkerboard, false);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 }
 
 static void init_ogl_savestates(void)

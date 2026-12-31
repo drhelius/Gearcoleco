@@ -1178,6 +1178,8 @@ int F18A::RenderDebugSprite(u16* buffer, int index)
                 m_f18a_mode.sprite_ecm, pattern_offset);
             if (pixel == 0)
                 continue;
+            if ((m_f18a_mode.sprite_ecm == 0) && ((tag & 0x0F) == 0))
+                continue;
 
             int color;
             if (m_f18a_mode.sprite_ecm == 0)

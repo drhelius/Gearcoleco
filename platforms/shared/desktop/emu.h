@@ -28,6 +28,10 @@
     #define EXTERN extern
 #endif
 
+#define EMU_DEBUG_CHECKER_SIZE(width) (((width) < 16) ? 2 : 4)
+#define EMU_DEBUG_CHECKER_LIGHT 0x90
+#define EMU_DEBUG_CHECKER_DARK 0x60
+
 enum Debug_Command
 {
     Debug_Command_Continue,
@@ -199,12 +203,12 @@ EXTERN void emu_video_no_sprite_limit(bool enabled);
 EXTERN void emu_set_video_chip(int video_chip);
 EXTERN void emu_set_overscan(int overscan);
 EXTERN bool emu_save_screenshot(const char* file_path);
-EXTERN bool emu_save_sprite(const char* file_path, int index);
+EXTERN bool emu_save_sprite(const char* file_path, int index, bool checkerboard);
 EXTERN bool emu_save_background(const char* file_path);
 EXTERN bool emu_save_tiles(const char* file_path);
 EXTERN int emu_get_tms9918a_pattern_table_address(int section);
 EXTERN int emu_get_screenshot_png(unsigned char** out_buffer);
-EXTERN int emu_get_sprite_png(int sprite_index, unsigned char** out_buffer);
+EXTERN int emu_get_sprite_png(int sprite_index, bool checkerboard, unsigned char** out_buffer);
 EXTERN bool emu_start_vgm_recording(const char* file_path);
 EXTERN void emu_stop_vgm_recording(void);
 EXTERN bool emu_is_vgm_recording(void);
