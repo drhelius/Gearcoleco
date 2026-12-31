@@ -524,6 +524,9 @@ void emu_update(void)
 
     emu_mcp_pump_commands();
 
+    if (loading_state.load() != Loading_State_None)
+        return;
+
     if (emu_is_empty())
     {
         gearcoleco->GetKeyMapper()->Close();
