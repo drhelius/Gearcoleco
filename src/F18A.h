@@ -84,6 +84,7 @@ public:
     void SetTraceLogger(TraceLogger* pTraceLogger);
     bool IsF18AHardware() const;
     bool IsF18AUnlocked() const;
+    bool UseF18ARenderer();
     int GetScreenWidth() const;
     int GetScreenHeight() const;
     u8 GetF18AStatusRegister(int index) const;
@@ -133,7 +134,6 @@ private:
     u8 GetF18AScanline() const;
     bool IsF18ABlank() const;
     void UpdateF18AMode();
-    bool UseF18ARenderer();
     void RenderF18AScanline(int line);
     void RenderF18ATileLayer(int line, bool layer2);
     void RenderF18ABitmapLine(int line);

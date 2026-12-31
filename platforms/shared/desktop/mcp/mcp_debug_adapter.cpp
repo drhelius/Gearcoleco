@@ -20,6 +20,7 @@
 #include "mcp_debug_adapter.h"
 #include "Adam.h"
 #include "AdamNet.h"
+#include "F18A.h"
 #include "F18AGPU.h"
 #include "Input.h"
 #include "KeyMap.h"
@@ -2427,6 +2428,18 @@ json DebugAdapter::GetInputState()
     return {{"players", players}};
 }
 
+static int get_sprite_size(Video* video, int index)
+{
+    u8* regs = video->GetRegisters();
+    u16 sat_addr = (regs[5] & 0x7F) << 7;
+    u8 tag = video->GetVRAM()[sat_addr + (index * 4) + 3];
+
+    if (IsSetBit(regs[1], 1) || (video->IsF18AUnlocked() && IsSetBit(tag, 4)))
+        return 16;
+
+    return 8;
+}
+
 json DebugAdapter::ListSprites()
 {
     json result;
@@ -2441,17 +2454,18 @@ json DebugAdapter::ListSprites()
     u8* vram = video->GetVRAM();
     u8* regs = video->GetRegisters();
 
-    bool sprite_16x16 = (regs[1] & 0x02) != 0;
-    int sprite_height = sprite_16x16 ? 16 : 8;
-
     json sprites = json::array();
 
     u16 sat_addr = (regs[5] & 0x7F) << 7;
+    bool enhanced = video->IsF18AHardware() && static_cast<F18A*>(video)->UseF18ARenderer();
+    bool row30 = enhanced && IsSetBit(regs[49], 6);
+    int stop_sprite = enhanced ? regs[51] & 0x3F : GC_MAX_SPRITES;
 
     for (int s = 0; s < GC_MAX_SPRITES; s++)
     {
+        if (s == stop_sprite) break;
         u8 y = vram[sat_addr + s * 4];
-        if (y == 0xD0) break;
+        if (!row30 && (y == 0xD0)) break;
         u8 x = vram[sat_addr + s * 4 + 1];
         u8 pattern = vram[sat_addr + s * 4 + 2];
         u8 color_ec = vram[sat_addr + s * 4 + 3];
@@ -2463,7 +2477,8 @@ json DebugAdapter::ListSprites()
         sprite_info["pattern"] = (int)pattern;
         sprite_info["color"] = (int)(color_ec & 0x0F);
         sprite_info["early_clock"] = (color_ec & 0x80) != 0;
-        sprite_info["size"] = std::string(sprite_16x16 ? "16x" : "8x") + std::to_string(sprite_height);
+        std::string size = std::to_string(get_sprite_size(video, s));
+        sprite_info["size"] = size + "x" + size;
 
         sprites.push_back(sprite_info);
     }
@@ -2498,11 +2513,7 @@ json DebugAdapter::GetSpriteImage(int sprite_index, bool checkerboard)
         return result;
     }
 
-    Video* video = m_core->GetVideo();
-    u8* regs = video->GetRegisters();
-    bool sprite_16x16 = (regs[1] & 0x02) != 0;
-    int width = sprite_16x16 ? 16 : 8;
-    int height = sprite_16x16 ? 16 : 8;
+    int size = get_sprite_size(m_core->GetVideo(), sprite_index);
 
     std::string base64_png = base64_encode(png_buffer, png_size);
     free(png_buffer);
@@ -2510,8 +2521,8 @@ json DebugAdapter::GetSpriteImage(int sprite_index, bool checkerboard)
     result["__mcp_image"] = true;
     result["data"] = base64_png;
     result["mimeType"] = "image/png";
-    result["width"] = width;
-    result["height"] = height;
+    result["width"] = size;
+    result["height"] = size;
     result["sprite_index"] = sprite_index;
 
     return result;
