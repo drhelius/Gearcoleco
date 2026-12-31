@@ -565,8 +565,8 @@ size_t DebugAdapter::WriteMemoryArea(int area, u32 offset, const std::vector<u8>
         return 0;
 
     size_t bytes_to_write = data.size();
-    if (offset + bytes_to_write > info.size)
-        bytes_to_write = info.size - offset;
+    if (bytes_to_write > info.size - offset)
+        return 0;
 
     if (info.virtual_area)
     {
