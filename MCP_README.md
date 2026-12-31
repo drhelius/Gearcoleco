@@ -20,25 +20,25 @@ These MCP Bundles (`.mcpb`) package Gearcoleco with its MCP server configuration
     <tr>
       <td rowspan="2"><strong>Windows</strong></td>
       <td>x64</td>
-      <td><a href="https://github.com/drhelius/Gearcoleco/releases/download/1.8.3/Gearcoleco-1.8.3-mcpb-windows-x64.mcpb">Gearcoleco-1.8.3-mcpb-windows-x64.mcpb</a></td>
+      <td><a href="https://github.com/drhelius/Gearcoleco/releases/download/1.8.4/Gearcoleco-1.8.4-mcpb-windows-x64.mcpb">Gearcoleco-1.8.4-mcpb-windows-x64.mcpb</a></td>
     </tr>
     <tr>
       <td>ARM64</td>
-      <td><a href="https://github.com/drhelius/Gearcoleco/releases/download/1.8.3/Gearcoleco-1.8.3-mcpb-windows-arm64.mcpb">Gearcoleco-1.8.3-mcpb-windows-arm64.mcpb</a></td>
+      <td><a href="https://github.com/drhelius/Gearcoleco/releases/download/1.8.4/Gearcoleco-1.8.4-mcpb-windows-arm64.mcpb">Gearcoleco-1.8.4-mcpb-windows-arm64.mcpb</a></td>
     </tr>
     <tr>
       <td><strong>macOS</strong></td>
       <td>ARM64</td>
-      <td><a href="https://github.com/drhelius/Gearcoleco/releases/download/1.8.3/Gearcoleco-1.8.3-mcpb-macos-arm64.mcpb">Gearcoleco-1.8.3-mcpb-macos-arm64.mcpb</a></td>
+      <td><a href="https://github.com/drhelius/Gearcoleco/releases/download/1.8.4/Gearcoleco-1.8.4-mcpb-macos-arm64.mcpb">Gearcoleco-1.8.4-mcpb-macos-arm64.mcpb</a></td>
     </tr>
     <tr>
       <td rowspan="2"><strong>Linux</strong></td>
       <td>x64</td>
-      <td><a href="https://github.com/drhelius/Gearcoleco/releases/download/1.8.3/Gearcoleco-1.8.3-mcpb-linux-x64.mcpb">Gearcoleco-1.8.3-mcpb-linux-x64.mcpb</a></td>
+      <td><a href="https://github.com/drhelius/Gearcoleco/releases/download/1.8.4/Gearcoleco-1.8.4-mcpb-linux-x64.mcpb">Gearcoleco-1.8.4-mcpb-linux-x64.mcpb</a></td>
     </tr>
     <tr>
       <td>ARM64</td>
-      <td><a href="https://github.com/drhelius/Gearcoleco/releases/download/1.8.3/Gearcoleco-1.8.3-mcpb-linux-arm64.mcpb">Gearcoleco-1.8.3-mcpb-linux-arm64.mcpb</a></td>
+      <td><a href="https://github.com/drhelius/Gearcoleco/releases/download/1.8.4/Gearcoleco-1.8.4-mcpb-linux-arm64.mcpb">Gearcoleco-1.8.4-mcpb-linux-arm64.mcpb</a></td>
     </tr>
   </tbody>
 </table>
