@@ -366,6 +366,7 @@ This is the full tool catalog. By default the server lists every tool to the cli
 |------|-------------|
 | `debug_pause` | Pause emulation |
 | `debug_continue` | Continue emulation. Without the debugger it resumes a paused game and leaves the debugger off |
+| `pause_emulation` | Pause or resume the game without the debugger with `paused`; omit it to query. It answers `paused`. A stopped debugger stays stopped: resuming then adds a `note` pointing to `debug_continue` |
 | `debug_step_into` | Step one instruction |
 | `debug_step_over` | Step over calls |
 | `debug_step_out` | Step out of current call |
